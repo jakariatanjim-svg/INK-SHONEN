@@ -1,2 +1,0 @@
-hud();requestAnimationFrame(frame);
-window.__g={P,skipCrash(v){if(crash)crash.t=v},spots,SHOPS,enterShop,enterHome,leaveRoom,toRoof,intSpots,trains,STOPS,startCrash,takeFlight,gunMenu,get room(){return room},get crash(){return crash},inv,npcs,cops,spots,spotNear,attack,hail,goTo,ROOMS,floorAt,rideLift,get wanted(){return wanted},set money(v){money=v},parked,traffic,train,keys,action,update,render,get money(){return money},get job(){return job},PTS,set clock(v){clock=v},set rainOn(v){rainOn=v},cam:(y,p)=>{camY=y;camP=p;camT=1e9}};

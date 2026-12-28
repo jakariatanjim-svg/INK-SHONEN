@@ -1,4 +1,0 @@
-/* পশু */
-const beast=(c,w,h,l,extra)=>{const g=new Geo(),y=h>.5?h*.8:h/2;g.box(0,y,0,w,h,l,c);g.box(0,y+h*.45,l/2+w*.3,w*.7,h*.6,w*.8,c);if(h>.5)for(const a of[-1,1])for(const b of[-1,1])g.box(a*w*.35,y/2-h*.2,b*l*.4,w*.22,y,w*.22,c);if(extra)extra(g,y,w,h,l);return g.build()};
-const KINDS=[['বাঘ',2000,8,beast(0xe07b12,.8,.9,2,(g,y)=>{for(let i=-3;i<4;i++)g.box(0,y,i*.27,.82,.92,.07,0x111111)})],['ভাল্লুক',1500,8,beast(0x241a14,1.1,1.2,1.8)],['হাতি',5000,20,beast(0x7d7d80,1.9,2,3,(g,y)=>g.box(0,y-.5,2.4,.35,2,.35,0x7d7d80))],['হরিণ',800,4,beast(0xb5773d,.5,.7,1.4)],['কুমির',1800,8,beast(0x3f5a2a,.8,.4,2.8)],['সাপ',300,2,beast(0x2e7d32,.18,.16,2.2)]];
-const animals=[];for(let i=0;i<18;i++)animals.push({k:KINDS[i%6],x:-430+(Math.random()-.5)*70,z:-300+(Math.random()-.5)*70,h:Math.random()*7,hp:KINDS[i%6][2],y:0});
