@@ -1,0 +1,5 @@
+/* ---- weapons ---- */
+function gunShape(g,x,y,z,i,flat){const L=.5+(i%3)*.18;if(flat){g.box(x,y,z,L,.07,.09,0x15161a);g.box(x+L/2+.15,y,z,.3,.035,.035,0x2a2c30);g.box(x-L/2-.1,y,z,.22,.09,.12,i%2?0x6b4429:0x222222)}else{g.box(x,y,z,.09,.11,L,0x15161a);g.box(x,y,z+L/2+.15,.04,.04,.3,0x2a2c30);g.box(x,y-.04,z-L/2-.1,.1,.15,.22,i%2?0x6b4429:0x222222);g.box(x,y-.14,z,.06,.18,.09,0x222222)}}
+function gunMenu(){menu(T('অস্ত্র (৳'+money+')','Weapons (৳'+money+')'),[['৩০ গুলি কিনুন ৳২০০',()=>{if(!pay(200))return;inv.ammo+=30;keep();gunMenu()}],['৩০ গুলি বিক্রি ৳১০০',()=>{if(inv.ammo>=30){inv.ammo-=30;money+=100;keep()}gunMenu()}]].concat(WPN.map((w,i)=>[T(w[0],w[1])+(inv.guns.includes(i)?' ✓':' ৳'+w[2]),()=>{if(!inv.guns.includes(i)){if(!pay(w[2]))return;inv.guns.push(i)}inv.gun=i;keep();say(T(w[0]+' হাতে নিলেন',w[1]+' equipped'))}])))}
+function bag(){menu(T('আপনার ব্যাগ','Your backpack'),[['📱 মোবাইল ফোন','Phone'],['💧 পানির বোতল','Water bottle'],['🥪 খাবার','Food'],['📷 ক্যামেরা','Camera'],['🧰 মেরামতের কিট','Repair kit'],['🧭 কম্পাস','Compass']].map(a=>[T(a[0],a[1]),()=>say(T(a[0]+' ব্যাগে আছে',a[1]+' is in your bag'))]))}
+let cool=0;
