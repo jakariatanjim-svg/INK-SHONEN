@@ -1,0 +1,32 @@
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#c{width:100%;height:100%;display:block}
+button{font:600 14px inherit;color:#fff;background:rgba(8,18,40,.6);border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:8px 12px;touch-action:none}
+#hud{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));background:rgba(8,18,40,.6);border-radius:12px;padding:6px 12px;font-size:13px;line-height:1.5;pointer-events:none}
+#top{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px}
+#map{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(52px + env(safe-area-inset-top));border-radius:50%;border:2px solid #fff8;background:#123}
+#msg{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(8,18,40,.75);padding:6px 14px;border-radius:20px;font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
+#joy{position:fixed;left:calc(24px + env(safe-area-inset-left));bottom:24px;width:120px;height:120px;border-radius:50%;background:#ffffff1c;border:2px solid #fff6}
+#sprint{position:fixed;left:calc(52px + env(safe-area-inset-left));bottom:158px;width:68px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#53e6ff,#087bb7 62%,#06345c);border:2px solid #a6f5ff;font-size:12px;font-weight:900;box-shadow:0 3px 12px #000b,inset 0 2px 5px #fff8;z-index:4;touch-action:manipulation}#sprint.active{background:radial-gradient(circle at 35% 25%,#ffe58b,#db7814 65%,#6b3108);border-color:#fff0b5}\n#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fffa}
+#btns{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:18px;display:grid;grid-template-columns:repeat(2,66px);grid-template-rows:repeat(2,60px);gap:9px;z-index:3}
+#btns button,#side button{width:62px;height:62px;border-radius:50%;padding:0;background:radial-gradient(circle at 32% 23%,#4ce6ff,#0877ad 60%,#062d50);border:2px solid #a6f5ff;box-shadow:0 3px 12px #000b,inset 0 2px 5px #fff8;font-size:22px}
+#side{position:fixed;right:calc(166px + env(safe-area-inset-right));bottom:20px;display:grid;grid-template-columns:repeat(2,56px);gap:7px;z-index:3}
+#side button{width:54px;height:54px;font-size:20px}
+#side button:active,#btns button:active{transform:scale(.93);filter:brightness(1.2)}
+#gearWheel{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:#020817c9;backdrop-filter:blur(5px)}
+#wheelGrid{display:grid;grid-template-columns:repeat(3,minmax(76px,92px));gap:12px;padding:20px;border:1px solid #6bdcf5;border-radius:28px;background:radial-gradient(circle,#1b4560,#07172b 75%);box-shadow:0 0 35px #00bde955}
+#wheelGrid button{height:76px;border-radius:50%;font-size:12px;background:radial-gradient(circle at 30% 25%,#4ce6ff,#0877ad 65%,#062d50);border:2px solid #a6f5ff}
+#wheelClose{grid-column:2}
+#drive{position:fixed;left:14px;bottom:18px;display:none;gap:12px}#drive button{width:76px;height:66px;font-size:24px}
+#side{position:fixed;right:calc(176px + env(safe-area-inset-right));bottom:18px;display:flex;gap:8px}#side button{width:56px;height:50px;border-radius:50%;padding:0}
+.pop{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(4,10,28,.88);z-index:5}
+#big{max-width:96vw;max-height:80vh;background:#2b4a2f;border-radius:10px}#list{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:520px;max-height:75vh;overflow:auto}#list button{min-width:72px;padding:12px}
+#cross{position:fixed;left:50%;top:50%;font-size:22px;transform:translate(-50%,-50%);display:none;pointer-events:none}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(4,10,28,.55);text-align:center;padding:12px}
+#start h1{margin:0;font-size:clamp(22px,6vw,38px)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.sel{background:#e0432f;border-color:#fff}
+#go{background:#0a7d4b;font-size:18px;padding:12px 36px}
+#qualityPop button{min-width:110px;padding:12px 16px}#qualityPop [data-quality].sel{background:#0a7d4b;border-color:#a7f3d0}
+#rot{position:fixed;inset:0;background:#050b1d;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+@media (orientation:portrait) and (pointer:coarse){#rot.on{display:flex}}
+/* Crash events are location-based, not player-triggered. */ #bC{display:none!important}\n

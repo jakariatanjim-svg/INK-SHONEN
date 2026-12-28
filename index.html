@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ঢাকা ওপেন ওয়ার্ল্ড — Bangladesh Realism Edition</title>
+<link rel="stylesheet" href="__GAME_STYLES__">
+
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+<div id="top"><button id="bS" aria-label="Sound">🔊</button><button id="bM" aria-label="Map">🗺</button><button id="bT" aria-label="Time">⏩</button><button id="bR" aria-label="Rain">🌧</button><button id="bQ" aria-label="Graphics settings">⚙️</button><button id="bL">EN</button></div>
+<canvas id="map" width="110" height="110"></canvas>
+<div id="msg"></div>
+<div id="joy"><div id="knob"></div></div>
+<button id="sprint" aria-label="দৌড়">🏃 দৌড়</button>
+<div id="btns"><button id="bE"></button><button id="bJ"></button><button id="bU">▲</button><button id="bD">▼</button></div>
+<div id="drive"><button id="bSL">◀</button><button id="bSR">▶</button></div>
+<div id="side"><button id="bW">🎒</button><button id="bG" aria-label="অ্যাকশন মেনু">✦</button><button id="bF" aria-label="অভিবাদন">👋</button><button id="bV">👁</button><button id="bP">🚕</button></div>
+<div id="cross">+</div>
+<div id="mapPop" class="pop"><b id="mapT"></b><canvas id="big" width="900" height="560"></canvas><button id="goHome">🏠 আমার বাসা</button> <button id="gig">📱 মোবাইলে কাজ</button> <button id="mapX">✕</button></div>
+<div id="pop" class="pop"><b id="popT"></b><div id="list"></div><button id="popX">✕</button></div>
+<div id="gearWheel"><div id="wheelGrid"><button id="wheelBag">🎒<br>ব্যাগ</button><button id="wheelPhoto">📷<br>ছবি</button><button id="wheelMap">🗺️<br>ম্যাপ</button><button id="wheelHome">🏠<br>বাসা</button><button id="wheelWave">👋<br>অভিবাদন</button><button id="wheelSettings">⚙️<br>সেটিং</button><button id="wheelClose">✕<br>বন্ধ</button></div></div>
+<div id="qualityPop" class="pop" role="dialog" aria-modal="true" aria-label="Graphics settings">
+ <b style="font-size:22px">🎮 গ্রাফিক্স সেটিংস</b>
+ <div style="max-width:520px;padding:0 18px;text-align:center;line-height:1.6;color:#dbeafe">ডিভাইসের ক্ষমতা অনুযায়ী রেন্ডার কোয়ালিটি বেছে নিন। Ultra সেটিং বেশি ব্যাটারি ও GPU ব্যবহার করতে পারে।</div>
+ <div class="row"><button data-quality="1">স্মুথ · মোবাইল</button><button data-quality="1.5">হাই · বিস্তারিত</button><button data-quality="2">আল্ট্রা · সর্বোচ্চ</button></div>
+ <div id="qualityInfo" style="font-size:13px;color:#cbd5e1;text-align:center;max-width:520px;padding:0 16px">বর্তমান সেটিং: হাই</div>
+ <div style="font-size:12px;color:#94a3b8;text-align:center;max-width:520px;padding:0 16px">নোট: 8K হলো ভবিষ্যৎ গ্রাফিক্স লক্ষ্য; এই WebGL মোবাইল প্রোটোটাইপে প্রকৃত 8K রেন্ডারিং নিশ্চিত নয়।</div>
+ <button id="qualityClose">বন্ধ করুন</button>
+</div>
+<div id="start">
+<h1 data-bn="ঢাকা ওপেন ওয়ার্ল্ড" data-en="Dhaka Open World"></h1>
+<div data-bn="চরিত্র বেছে নিন" data-en="Choose a character"></div>
+<div class="row" id="chars"></div>
+<button id="go" data-bn="খেলা শুরু" data-en="Play"></button>
+<small data-bn="বাম জয়স্টিকে চলুন · স্ক্রিন টেনে ক্যামেরা ঘোরান · কিবোর্ড: WASD, E, Space, Q · ⚙️ থেকে গ্রাফিক্স ঠিক করুন" data-en="Left stick moves · drag to look · keys: WASD, E, Space, Q · adjust graphics in ⚙️"></small>
+</div>
+<div id="rot" class="on"><div style="font-size:48px">📱↻</div><div>ফোনটি আড়াআড়ি (landscape) করুন<br>Rotate to landscape</div><button id="skip">এভাবেই খেলব</button></div>
+<script type="module" src="__GAME_SCRIPT__"></script>
+</body>
+</html>
