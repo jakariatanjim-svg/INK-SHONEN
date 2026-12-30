@@ -23,6 +23,37 @@ export function createTrackCurve() {
   return new THREE.CatmullRomCurve3(points, true, 'centripetal');
 }
 
+// Poly Haven photoscan maps, written to public/textures/ by scripts/fetch-assets.js during the build.
+// The procedural texture stays on the material until a photoscan file loads. If a file is
+// missing (for example in the dev server), the procedural texture simply stays.
+function loadPhotoscan(material, slug, repeat) {
+  const loader = new THREE.TextureLoader();
+  const prepare = (tex, srgb) => {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeat[0], repeat[1]);
+    tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    tex.anisotropy = 8;
+    return tex;
+  };
+  const url = (suffix) => `/textures/${slug}_${suffix}_1k.jpg`;
+  loader.load(url('diff'), (tex) => {
+    material.map = prepare(tex, true);
+    material.bumpMap = null;
+    material.needsUpdate = true;
+  }, undefined, () => {});
+  loader.load(url('nor_gl'), (tex) => {
+    material.normalMap = prepare(tex, false);
+    material.bumpMap = null;
+    material.needsUpdate = true;
+  }, undefined, () => {});
+  loader.load(url('rough'), (tex) => {
+    material.roughnessMap = prepare(tex, false);
+    material.roughness = 1;
+    material.needsUpdate = true;
+  }, undefined, () => {});
+}
+
 // Small seeded random generator, so the scenery is the same on every visit.
 function mulberry32(seed) {
   let a = seed;
@@ -96,6 +127,7 @@ function addRoadsideTrees(group, curve, frames) {
     placements.length,
   );
   trunks.castShadow = true;
+  loadPhotoscan(trunks.material, 'bark_brown_02', [1, 1]);
   place(trunks, placements, false);
   group.add(trunks);
 
@@ -136,6 +168,7 @@ export function createTrack() {
       roughness: 1,
     }),
   );
+  loadPhotoscan(ground.material, 'aerial_grass_rock', [200, 200]);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.05;
   group.add(ground);
@@ -203,6 +236,7 @@ export function createTrack() {
       side: THREE.DoubleSide,
     }),
   );
+  loadPhotoscan(road.material, 'asphalt_02', [1, 1]);
   group.add(road);
 
   // Dashed centre line
