@@ -1,8 +1,4 @@
-# TEMPORARY. Runs the production build on GitHub so the Poly Haven photoscan
-# textures are fetched (prebuild step) and the result is uploaded as an artifact.
-# Does NOT commit, release, deploy or change anything in the repository.
-# This file is removed after the build artifact is retrieved.
-name: Temp — Build Race Ultimate with Poly Haven assets
+name: Build
 
 on:
   push:
@@ -22,17 +18,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build (prebuild fetches Poly Haven textures)
+      # The prebuild step downloads Poly Haven photoscan textures and checks md5.
+      # If that fails, the build still succeeds with procedural textures.
+      - name: Build
         run: npm run build
 
-      - name: Show fetched textures
-        run: ls -la public/textures || true
-
-      - name: Upload build artifact
+      - name: Upload build
         uses: actions/upload-artifact@v4
         with:
           name: race-ultimate-build
