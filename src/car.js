@@ -1,0 +1,188 @@
+import * as THREE from 'three';
+import { ROAD_WIDTH } from './track.js';
+
+// Tuning for an arcade feel. Units: metres and seconds.
+const MAX_SPEED = 46;        // top forward speed
+const MAX_REVERSE = 10;
+const ACCEL = 26;            // throttle force
+const BRAKE = 40;
+const DRAG = 0.12;           // air + rolling resistance
+const OFFROAD_LIMIT = 0.45;  // share of top speed kept on grass
+const MAX_STEER = 0.62;      // radians at the wheels
+const STEER_SPEED = 3.2;     // how fast the wheels turn toward input
+const WHEELBASE = 2.6;
+const WALL_HALF = ROAD_WIDTH / 2 + 2.2; // centre to barrier
+
+export function createCarModel() {
+  const car = new THREE.Group();
+
+  const paint = new THREE.MeshStandardMaterial({ color: 0xe10600, roughness: 0.35, metalness: 0.2 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.6 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1f3345, roughness: 0.1, metalness: 0.6 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 });
+  const rim = new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: 0.3, metalness: 0.8 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.6, 4.2), paint);
+  body.position.y = 0.55;
+  car.add(body);
+
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 0.9), paint);
+  nose.position.set(0, 0.45, 2.45);
+  nose.rotation.x = -0.2;
+  car.add(nose);
+
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 1.9), glass);
+  cabin.position.set(0, 1.1, -0.2);
+  car.add(cabin);
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.6), paint);
+  roof.position.set(0, 1.45, -0.2);
+  car.add(roof);
+
+  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.5), dark);
+  spoiler.position.set(0, 1.05, -2.0);
+  car.add(spoiler);
+  for (const sx of [-0.7, 0.7]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.12), dark);
+    post.position.set(sx, 0.8, -1.9);
+    car.add(post);
+  }
+
+  // Number plate stripe in white for a simple racing look
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 4.2), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+  stripe.position.set(0, 0.86, 0);
+  car.add(stripe);
+
+  // Wheels rotate around X, so the group is turned for steering separately.
+  const wheelGeometry = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 20);
+  wheelGeometry.rotateZ(Math.PI / 2);
+  const rimGeometry = new THREE.CylinderGeometry(0.24, 0.24, 0.38, 14);
+  rimGeometry.rotateZ(Math.PI / 2);
+
+  const wheels = [];
+  const wheelPositions = [
+    [-1.0, 0.42, 1.5, true],
+    [1.0, 0.42, 1.5, true],
+    [-1.0, 0.42, -1.4, false],
+    [1.0, 0.42, -1.4, false],
+  ];
+  for (const [x, y, z, steers] of wheelPositions) {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, z);
+    const spin = new THREE.Group();
+    spin.add(new THREE.Mesh(wheelGeometry, rubber));
+    spin.add(new THREE.Mesh(rimGeometry, rim));
+    pivot.add(spin);
+    car.add(pivot);
+    wheels.push({ pivot, spin, steers });
+  }
+
+  return { car, wheels };
+}
+
+export function createCar(scene, startPosition, startHeading) {
+  const { car, wheels } = createCarModel();
+  scene.add(car);
+
+  const state = {
+    position: new THREE.Vector2(startPosition.x, startPosition.z),
+    heading: startHeading,
+    speed: 0,
+    steerAngle: 0,
+    wheelSpin: 0,
+    onRoad: true,
+    touchingWall: false,
+    wheels,
+    mesh: car,
+  };
+  syncMesh(state);
+  return state;
+}
+
+function syncMesh(state) {
+  state.mesh.position.set(state.position.x, 0, state.position.y);
+  state.mesh.rotation.y = state.heading;
+  for (const wheel of state.wheels) {
+    if (wheel.steers) wheel.pivot.rotation.y = state.steerAngle;
+    wheel.spin.rotation.x = state.wheelSpin;
+  }
+}
+
+// Find the closest point on the sampled centre line. Samples are {x, z, tx, tz}.
+function nearestSample(samples, px, pz) {
+  let best = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < samples.length; i++) {
+    const s = samples[i];
+    const dx = s.x - px;
+    const dz = s.z - pz;
+    const d = dx * dx + dz * dz;
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  }
+  return { index: best, distance: Math.sqrt(bestDist) };
+}
+
+// Advance the car by dt seconds using the current controls.
+// controls: { throttle: 0..1, brake: 0..1, steer: -1..1 }
+// samples: sampled centre line of the track.
+export function updateCar(state, controls, dt, samples) {
+  const forwardX = Math.sin(state.heading);
+  const forwardZ = Math.cos(state.heading);
+
+  // Where the car is relative to the road decides the top speed.
+  const near = nearestSample(samples, state.position.x, state.position.y);
+  const sample = samples[near.index];
+  state.onRoad = near.distance <= ROAD_WIDTH / 2;
+  const topSpeed = state.onRoad ? MAX_SPEED : MAX_SPEED * OFFROAD_LIMIT;
+
+  // Longitudinal speed
+  let accel = controls.throttle * ACCEL;
+  if (controls.brake > 0) {
+    accel -= state.speed > 0.5 ? BRAKE * controls.brake : 0;
+    if (state.speed <= 0.5) accel -= ACCEL * 0.5 * controls.brake;
+  }
+  accel -= DRAG * state.speed * Math.abs(state.speed) * 0.05 + Math.sign(state.speed) * 2;
+  state.speed += accel * dt;
+  if (state.speed > topSpeed) state.speed = Math.max(topSpeed, state.speed - 20 * dt);
+  state.speed = Math.max(-MAX_REVERSE, Math.min(state.speed, MAX_SPEED));
+  if (Math.abs(state.speed) < 0.05 && controls.throttle === 0 && controls.brake === 0) state.speed = 0;
+
+  // Steering: wheels turn toward the input, the heading follows the wheels.
+  const targetSteer = controls.steer * MAX_STEER;
+  const steerDelta = targetSteer - state.steerAngle;
+  const maxStep = STEER_SPEED * dt;
+  state.steerAngle += Math.max(-maxStep, Math.min(maxStep, steerDelta));
+
+  const speedFactor = Math.min(1, Math.abs(state.speed) / 6);
+  const turnRate = (state.speed / WHEELBASE) * Math.tan(state.steerAngle) * speedFactor;
+  state.heading += turnRate * dt;
+
+  // Move
+  const nextForwardX = Math.sin(state.heading);
+  const nextForwardZ = Math.cos(state.heading);
+  void forwardX;
+  void forwardZ;
+  state.position.x += nextForwardX * state.speed * dt;
+  state.position.y += nextForwardZ * state.speed * dt;
+
+  // Barrier collision: push the car back inside and lose speed.
+  state.touchingWall = false;
+  const after = nearestSample(samples, state.position.x, state.position.y);
+  if (after.distance > WALL_HALF) {
+    const s = samples[after.index];
+    const nx = state.position.x - s.x;
+    const nz = state.position.y - s.z;
+    const len = Math.hypot(nx, nz) || 1;
+    state.position.x = s.x + (nx / len) * WALL_HALF;
+    state.position.y = s.z + (nz / len) * WALL_HALF;
+    state.speed *= 0.6;
+    state.touchingWall = true;
+  }
+
+  state.wheelSpin += (state.speed * dt) / 0.42;
+  void sample;
+  syncMesh(state);
+}
