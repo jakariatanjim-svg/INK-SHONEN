@@ -52,23 +52,52 @@ app.appendChild(hint);
 setTimeout(() => hint.classList.add('fade'), 4000);
 
 // Camera follows behind the car and eases toward it.
+// Speed widens the field of view, and a barrier hit adds a short shake.
+// The shake is kept out of the smoothed position, so it never drags the follow.
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const cameraTarget = new THREE.Vector3();
+const cameraPosition = new THREE.Vector3(startPoint.x, 6, startPoint.z - 12);
 const lookTarget = new THREE.Vector3();
+const shakeOffset = new THREE.Vector3();
+let trauma = 0;
+let shakeTime = 0;
+let baseFov = 60;
+
+function addTrauma(amount) {
+  trauma = Math.min(1, trauma + amount);
+}
+
 function updateCamera(dt) {
   const h = car.heading;
-  const back = 9 + Math.min(Math.abs(car.speed) * 0.08, 4);
-  const height = 4 + Math.min(Math.abs(car.speed) * 0.02, 1.5);
+  const speedRatio = Math.min(1, Math.abs(car.speed) / 46);
+  const back = 9 + speedRatio * 4;
+  const height = 4 + speedRatio * 1.5;
   cameraTarget.set(
     car.position.x - Math.sin(h) * back,
     height,
     car.position.y - Math.cos(h) * back,
   );
   const k = 1 - Math.exp(-6 * dt);
-  camera.position.lerp(cameraTarget, k);
+  cameraPosition.lerp(cameraTarget, k);
+
+  // Shake: trauma decays over time, and the offset grows with trauma squared.
+  trauma = Math.max(0, trauma - dt * 1.6);
+  shakeTime += dt * 40;
+  const shake = reducedMotion.matches ? 0 : trauma * trauma * 0.6;
+  shakeOffset.set(Math.sin(shakeTime * 1.3) * shake, Math.sin(shakeTime * 1.9) * shake * 0.5, Math.cos(shakeTime * 1.7) * shake);
+  camera.position.copy(cameraPosition).add(shakeOffset);
+
+  // Field of view opens up with speed, which sells the feeling of pace.
+  const targetFov = 60 + speedRatio * 12;
+  baseFov += (targetFov - baseFov) * (1 - Math.exp(-3 * dt));
+  if (Math.abs(camera.fov - baseFov) > 0.01) {
+    camera.fov = baseFov;
+    camera.updateProjectionMatrix();
+  }
+
   lookTarget.set(car.position.x + Math.sin(h) * 4, 1, car.position.y + Math.cos(h) * 4);
   camera.lookAt(lookTarget);
 }
-camera.position.set(startPoint.x, 6, startPoint.z - 12);
 updateCamera(1);
 
 function updateHud() {
@@ -88,7 +117,9 @@ function frame(now) {
   accumulator += frameTime;
   const input = controls.update();
   while (accumulator >= STEP) {
+    const wasTouchingWall = car.touchingWall;
     updateCar(car, input, STEP, samples);
+    if (car.touchingWall && !wasTouchingWall) addTrauma(0.45);
     accumulator -= STEP;
   }
   updateCamera(frameTime);
