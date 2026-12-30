@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import {
+  createAsphaltTextures,
+  createBarkTextures,
+  createGrassRockTextures,
+} from './procedural-textures.js';
 
 // Control points of a closed circuit (x, z). The road is a smooth loop through them.
 const CONTROL_POINTS = [
@@ -63,7 +68,7 @@ function addRoadsideTrees(group, curve, frames) {
   const pines = placements.filter((tree) => !tree.round);
   const rounds = placements.filter((tree) => tree.round);
 
-  const place = (mesh, list) => {
+  const place = (mesh, list, tinted) => {
     list.forEach((tree, i) => {
       dummy.position.set(tree.x, 0, tree.z);
       dummy.rotation.set(0, tree.turn, 0);
@@ -71,19 +76,27 @@ function addRoadsideTrees(group, curve, frames) {
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
       // Lighter or darker green per tree, so the rows do not look copied.
-      mesh.setColorAt(i, new THREE.Color().setRGB(0.12 + tree.tint, 0.32 + tree.tint, 0.14));
+      if (tinted) {
+        mesh.setColorAt(i, new THREE.Color().setRGB(0.12 + tree.tint, 0.32 + tree.tint, 0.14));
+      }
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   };
 
+  const bark = createBarkTextures();
   const trunks = new THREE.InstancedMesh(
     trunkGeometry,
-    new THREE.MeshStandardMaterial({ color: 0x5b4632, roughness: 1 }),
+    new THREE.MeshStandardMaterial({
+      map: bark.map,
+      bumpMap: bark.bumpMap,
+      bumpScale: 2,
+      roughness: 1,
+    }),
     placements.length,
   );
   trunks.castShadow = true;
-  place(trunks, placements);
+  place(trunks, placements, false);
   group.add(trunks);
 
   const pineMesh = new THREE.InstancedMesh(
@@ -92,7 +105,7 @@ function addRoadsideTrees(group, curve, frames) {
     pines.length,
   );
   pineMesh.castShadow = true;
-  place(pineMesh, pines);
+  place(pineMesh, pines, true);
   group.add(pineMesh);
 
   const roundMesh = new THREE.InstancedMesh(
@@ -101,7 +114,7 @@ function addRoadsideTrees(group, curve, frames) {
     rounds.length,
   );
   roundMesh.castShadow = true;
-  place(roundMesh, rounds);
+  place(roundMesh, rounds, true);
   group.add(roundMesh);
 }
 
@@ -111,9 +124,17 @@ export function createTrack() {
   const curve = createTrackCurve();
 
   // Ground
+  const grass = createGrassRockTextures();
+  grass.map.repeat.set(80, 80);
+  grass.bumpMap.repeat.set(80, 80);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(800, 800),
-    new THREE.MeshStandardMaterial({ color: 0x3f7d3a, roughness: 1 }),
+    new THREE.MeshStandardMaterial({
+      map: grass.map,
+      bumpMap: grass.bumpMap,
+      bumpScale: 3,
+      roughness: 1,
+    }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.05;
@@ -171,9 +192,16 @@ export function createTrack() {
   roadGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(roadNormals, 3));
   roadGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(roadUvs, 2));
   roadGeometry.setIndex(roadIndices);
+  const asphalt = createAsphaltTextures();
   const road = new THREE.Mesh(
     roadGeometry,
-    new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.9, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({
+      map: asphalt.map,
+      bumpMap: asphalt.bumpMap,
+      bumpScale: 1,
+      roughness: 0.9,
+      side: THREE.DoubleSide,
+    }),
   );
   group.add(road);
 
