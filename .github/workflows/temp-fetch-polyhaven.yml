@@ -1,0 +1,53 @@
+# TEMPORARY. Fetches three CC0 Poly Haven texture sets (1K JPG) and uploads them as an artifact.
+# Does NOT commit, release, deploy or change anything in the repository.
+# This file is removed after the assets are retrieved.
+name: Temp — Fetch Poly Haven Assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and verify texture maps
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=polyhaven
+          mkdir -p "$out"
+          for slug in asphalt_02 aerial_grass_rock bark_brown_02; do
+            json=$(curl -fsSL "https://api.polyhaven.com/files/$slug")
+            for map in diff nor_gl rough; do
+              case $map in
+                diff) key=Diffuse ;;
+                nor_gl) key=nor_gl ;;
+                rough) key=Rough ;;
+              esac
+              url=$(echo "$json" | jq -r ".[\"$key\"][\"1k\"].jpg.url // empty")
+              md5=$(echo "$json" | jq -r ".[\"$key\"][\"1k\"].jpg.md5 // empty")
+              if [ -z "$url" ]; then
+                echo "::warning::No 1k JPG for $slug $map, skipped"
+                continue
+              fi
+              file="$out/${slug}_${map}_1k.jpg"
+              curl -fsSL -o "$file" "$url"
+              got=$(md5sum "$file" | cut -d' ' -f1)
+              if [ "$got" != "$md5" ]; then
+                echo "::error::Checksum mismatch for $file. Re-run the workflow."
+                exit 1
+              fi
+              echo "OK $file $(stat -c %s "$file") bytes"
+            done
+          done
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: polyhaven-1k
+          path: polyhaven/
+          compression-level: 0
+          retention-days: 7
