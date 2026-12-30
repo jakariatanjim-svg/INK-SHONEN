@@ -114,7 +114,8 @@ function extrudeAcross(shape, width, bevel) {
     bevelSegments: 3,
     curveSegments: 14,
   });
-  geometry.translate(0, 0, -width / 2);
+  // The bevel adds to both ends of the depth, so the middle sits at width / 2 - bevel.
+  geometry.translate(0, 0, -(width / 2 - bevel));
   geometry.rotateY(-Math.PI / 2);
   return geometry;
 }
