@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createTrack, createTrackCurve } from './track.js';
+import { createTrack } from './track.js';
 import { createCar, updateCar } from './car.js';
 import { createControls, isTouchDevice } from './controls.js';
 import './style.css';
@@ -99,5 +99,3 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Keep the touch-device check in one place for the hint text as well.
-void createTrackCurve;
