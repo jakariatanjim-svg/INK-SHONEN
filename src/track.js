@@ -18,6 +18,93 @@ export function createTrackCurve() {
   return new THREE.CatmullRomCurve3(points, true, 'centripetal');
 }
 
+// Small seeded random generator, so the scenery is the same on every visit.
+function mulberry32(seed) {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Trees just outside the barriers. Instanced, so many trees cost only a few draw calls.
+const TREE_COUNT = 170;
+function addRoadsideTrees(group, curve, frames) {
+  const random = mulberry32(7);
+  const dummy = new THREE.Object3D();
+  const placements = [];
+  for (let n = 0; n < TREE_COUNT; n++) {
+    const t = random();
+    const index = Math.min(SEGMENTS, Math.round(t * SEGMENTS));
+    const p = curve.getPointAt(t);
+    const side = frames.binormals[index].clone().normalize();
+    const sign = random() < 0.5 ? -1 : 1;
+    const distance = BARRIER_DISTANCE + 3 + random() * 22;
+    placements.push({
+      x: p.x + side.x * sign * distance,
+      z: p.z + side.z * sign * distance,
+      scale: 0.8 + random() * 0.6,
+      turn: random() * Math.PI * 2,
+      round: random() < 0.4,
+      tint: random() * 0.25,
+    });
+  }
+
+  const pineGeometry = new THREE.ConeGeometry(1.8, 5, 7);
+  pineGeometry.translate(0, 4.7, 0);
+  const roundGeometry = new THREE.IcosahedronGeometry(2.2, 1);
+  roundGeometry.translate(0, 4.4, 0);
+  const trunkGeometry = new THREE.CylinderGeometry(0.25, 0.35, 2.2, 6);
+  trunkGeometry.translate(0, 1.1, 0);
+
+  const pines = placements.filter((tree) => !tree.round);
+  const rounds = placements.filter((tree) => tree.round);
+
+  const place = (mesh, list) => {
+    list.forEach((tree, i) => {
+      dummy.position.set(tree.x, 0, tree.z);
+      dummy.rotation.set(0, tree.turn, 0);
+      dummy.scale.setScalar(tree.scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      // Lighter or darker green per tree, so the rows do not look copied.
+      mesh.setColorAt(i, new THREE.Color().setRGB(0.12 + tree.tint, 0.32 + tree.tint, 0.14));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  };
+
+  const trunks = new THREE.InstancedMesh(
+    trunkGeometry,
+    new THREE.MeshStandardMaterial({ color: 0x5b4632, roughness: 1 }),
+    placements.length,
+  );
+  trunks.castShadow = true;
+  place(trunks, placements);
+  group.add(trunks);
+
+  const pineMesh = new THREE.InstancedMesh(
+    pineGeometry,
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }),
+    pines.length,
+  );
+  pineMesh.castShadow = true;
+  place(pineMesh, pines);
+  group.add(pineMesh);
+
+  const roundMesh = new THREE.InstancedMesh(
+    roundGeometry,
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }),
+    rounds.length,
+  );
+  roundMesh.castShadow = true;
+  place(roundMesh, rounds);
+  group.add(roundMesh);
+}
+
 // Builds road, kerbs, barriers and ground. Returns the scene group and the curve.
 export function createTrack() {
   const group = new THREE.Group();
@@ -184,6 +271,8 @@ export function createTrack() {
   group.add(sun.target);
   group.add(sun);
   group.add(new THREE.HemisphereLight(0xdde8ff, 0x3f7d3a, 1.1));
+
+  addRoadsideTrees(group, curve, frames);
 
   // Every track surface takes shadows from the sun and the car.
   group.traverse((o) => {
