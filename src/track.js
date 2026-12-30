@@ -98,7 +98,7 @@ export function createTrack() {
   roadGeometry.setIndex(roadIndices);
   const road = new THREE.Mesh(
     roadGeometry,
-    new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.9 }),
+    new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.9, side: THREE.DoubleSide }),
   );
   group.add(road);
 
@@ -133,7 +133,7 @@ export function createTrack() {
   kerbGeometry.setIndex(kerbIndices);
   group.add(new THREE.Mesh(
     kerbGeometry,
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }),
   ));
 
   const barrierGeometry = new THREE.BufferGeometry();
@@ -148,12 +148,13 @@ export function createTrack() {
   // Start/finish line
   const start = curve.getPointAt(0);
   const startDir = curve.getTangentAt(0);
+  const startGeometry = new THREE.PlaneGeometry(ROAD_WIDTH, 2);
+  startGeometry.rotateX(-Math.PI / 2);
   const startLine = new THREE.Mesh(
-    new THREE.PlaneGeometry(ROAD_WIDTH, 2),
+    startGeometry,
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }),
   );
-  startLine.rotation.x = -Math.PI / 2;
-  startLine.rotation.z = Math.atan2(startDir.x, startDir.z);
+  startLine.rotation.y = Math.atan2(startDir.x, startDir.z);
   startLine.position.set(start.x, 0.035, start.z);
   group.add(startLine);
 
