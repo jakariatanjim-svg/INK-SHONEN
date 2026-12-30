@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTrack } from './track.js';
-import { createCar, updateCar } from './car.js';
+import { createCar, updateCar, renderCar } from './car.js';
 import { createControls, isTouchDevice } from './controls.js';
 import './style.css';
 
@@ -68,14 +68,14 @@ function addTrauma(amount) {
 }
 
 function updateCamera(dt) {
-  const h = car.heading;
+  const h = car.renderHeading;
   const speedRatio = Math.min(1, Math.abs(car.speed) / 46);
   const back = 9 + speedRatio * 4;
   const height = 4 + speedRatio * 1.5;
   cameraTarget.set(
-    car.position.x - Math.sin(h) * back,
+    car.renderX - Math.sin(h) * back,
     height,
-    car.position.y - Math.cos(h) * back,
+    car.renderY - Math.cos(h) * back,
   );
   const k = 1 - Math.exp(-6 * dt);
   cameraPosition.lerp(cameraTarget, k);
@@ -95,7 +95,7 @@ function updateCamera(dt) {
     camera.updateProjectionMatrix();
   }
 
-  lookTarget.set(car.position.x + Math.sin(h) * 4, 1, car.position.y + Math.cos(h) * 4);
+  lookTarget.set(car.renderX + Math.sin(h) * 4, 1, car.renderY + Math.cos(h) * 4);
   camera.lookAt(lookTarget);
 }
 updateCamera(1);
@@ -133,6 +133,7 @@ function frame(now) {
     if (car.touchingWall && !wasTouchingWall) addTrauma(0.45);
     accumulator -= STEP;
   }
+  renderCar(car, accumulator / STEP);
   updateCamera(frameTime);
   updateHud();
   renderer.render(scene, camera);
