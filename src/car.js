@@ -15,59 +15,203 @@ const CAR_HALF_WIDTH = 1.0;
 // The car centre may go this far from the centre line before the barrier stops it.
 const WALL_HALF = BARRIER_DISTANCE - CAR_HALF_WIDTH;
 
+// Deterministic random numbers, so the flake pattern is the same on every load.
+function seededRandom(seed) {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Metal flakes as a tangent-space normal map. Each flake is a tiny patch tilted at a random
+// angle, so light catches it from some angles and not others, like sparkle under clear paint.
+// It is used as the clear-coat normal map, so the flakes sit under the glossy top layer.
+let flakeTexture = null;
+function getFlakeTexture() {
+  if (flakeTexture) return flakeTexture;
+  const size = 512;
+  const random = seededRandom(2024);
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = 128;
+    data[i + 1] = 128;
+    data[i + 2] = 255;
+    data[i + 3] = 255;
+  }
+  const flakes = 7000;
+  for (let f = 0; f < flakes; f++) {
+    const x = Math.floor(random() * size);
+    const y = Math.floor(random() * size);
+    let nx = (random() * 2 - 1) * 0.9;
+    let ny = (random() * 2 - 1) * 0.9;
+    const len = Math.hypot(nx, ny);
+    if (len > 0.95) {
+      nx *= 0.95 / len;
+      ny *= 0.95 / len;
+    }
+    const nz = Math.sqrt(1 - nx * nx - ny * ny);
+    const r = Math.round(128 + nx * 127);
+    const g = Math.round(128 + ny * 127);
+    const b = Math.round(nz * 255);
+    for (let dy = 0; dy < 2; dy++) {
+      for (let dx = 0; dx < 2; dx++) {
+        const o = (((y + dy) % size) * size + ((x + dx) % size)) * 4;
+        data[o] = r;
+        data[o + 1] = g;
+        data[o + 2] = b;
+      }
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 3);
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  flakeTexture = texture;
+  return texture;
+}
+
+// Side profile of the body, drawn in metres: u runs from tail (-2.1) to nose (2.1), v is height.
+function bodyProfile() {
+  const shape = new THREE.Shape();
+  shape.moveTo(-2.1, 0.3);
+  shape.lineTo(-2.1, 0.7);
+  shape.quadraticCurveTo(-2.05, 0.9, -1.7, 0.92);
+  shape.quadraticCurveTo(1.4, 0.92, 1.85, 0.7);
+  shape.quadraticCurveTo(2.15, 0.6, 2.15, 0.4);
+  shape.quadraticCurveTo(2.15, 0.28, 1.9, 0.27);
+  shape.lineTo(-1.9, 0.27);
+  shape.quadraticCurveTo(-2.1, 0.27, -2.1, 0.3);
+  return shape;
+}
+
+// Side profile of the glass cabin.
+function cabinProfile() {
+  const shape = new THREE.Shape();
+  shape.moveTo(-1.1, 0.85);
+  shape.lineTo(-0.85, 1.42);
+  shape.quadraticCurveTo(-0.6, 1.52, 0.0, 1.5);
+  shape.quadraticCurveTo(0.35, 1.45, 0.55, 0.85);
+  shape.closePath();
+  return shape;
+}
+
+// Extrude a side profile across the car's width and turn it to face along +z.
+// The profile's u axis becomes the car's length and its extrusion becomes the width.
+function extrudeAcross(shape, width, bevel) {
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: width - bevel * 2,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 3,
+    curveSegments: 14,
+  });
+  geometry.translate(0, 0, -width / 2);
+  geometry.rotateY(-Math.PI / 2);
+  return geometry;
+}
+
+// A spoked wheel: a tyre, a rim face on each side, and five spokes on the outer face.
+// The spokes sit outside the tyre, so they stay visible.
+function createWheelParts(materials) {
+  const tyreGeometry = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 24);
+  tyreGeometry.rotateZ(Math.PI / 2);
+  const faceGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.02, 24);
+  faceGeometry.rotateZ(Math.PI / 2);
+  const spokeGeometry = new THREE.BoxGeometry(0.03, 0.26, 0.05);
+  spokeGeometry.translate(0, 0.13, 0);
+
+  const spin = new THREE.Group();
+  spin.add(new THREE.Mesh(tyreGeometry, materials.rubber));
+  for (const side of [-1, 1]) {
+    const face = new THREE.Mesh(faceGeometry, materials.rim);
+    face.position.x = side * 0.19;
+    spin.add(face);
+  }
+  for (let i = 0; i < 5; i++) {
+    const spoke = new THREE.Mesh(spokeGeometry, materials.rim);
+    spoke.position.x = 0.2;
+    spoke.rotation.x = (i / 5) * Math.PI * 2;
+    spin.add(spoke);
+  }
+  return spin;
+}
+
 export function createCarModel() {
   const car = new THREE.Group();
 
-  // Clear-coat paint: a thin glossy layer over the colour, like a real car.
+  // Clear-coat paint: a glossy top layer, with metal flakes sitting under it.
   const paint = new THREE.MeshPhysicalMaterial({
     color: 0xe10600,
-    roughness: 0.4,
-    metalness: 0.2,
+    roughness: 0.42,
+    metalness: 0.5,
     clearcoat: 1,
-    clearcoatRoughness: 0.06,
+    clearcoatRoughness: 0.05,
+    clearcoatNormalMap: getFlakeTexture(),
+    clearcoatNormalScale: new THREE.Vector2(0.45, 0.45),
   });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.6 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x1f3345, roughness: 0.1, metalness: 0.6 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x1f3345, roughness: 0.08, metalness: 0.2, clearcoat: 1 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 });
   const rim = new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: 0.3, metalness: 0.8 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, roughness: 0.15, metalness: 1 });
+  const headlight = new THREE.MeshStandardMaterial({ color: 0xfff5d0, emissive: 0xfff0c0, emissiveIntensity: 1.5 });
+  const taillight = new THREE.MeshStandardMaterial({ color: 0x600000, emissive: 0xff1a1a, emissiveIntensity: 1.2 });
+  const stripe = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
 
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.6, 4.2), paint);
-  body.position.y = 0.55;
-  car.add(body);
+  const box = (w, h, d, material, x, y, z) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    mesh.position.set(x, y, z);
+    car.add(mesh);
+    return mesh;
+  };
 
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 0.9), paint);
-  nose.position.set(0, 0.45, 2.45);
-  nose.rotation.x = -0.2;
-  car.add(nose);
+  // Body and cabin, extruded from side profiles so the curves are smooth.
+  car.add(new THREE.Mesh(extrudeAcross(bodyProfile(), 1.92, 0.06), paint));
+  car.add(new THREE.Mesh(extrudeAcross(cabinProfile(), 1.5, 0.05), glass));
 
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 1.9), glass);
-  cabin.position.set(0, 1.1, -0.2);
-  car.add(cabin);
+  // Racing stripe along the bonnet and roof line.
+  box(0.5, 0.02, 3.2, stripe, 0, 0.935, 0.2);
 
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.6), paint);
-  roof.position.set(0, 1.45, -0.2);
-  car.add(roof);
+  // Nose: grille, splitter, headlights.
+  box(0.9, 0.22, 0.05, dark, 0, 0.5, 2.13);
+  box(1.9, 0.05, 0.4, dark, 0, 0.2, 2.2);
+  box(0.4, 0.12, 0.06, headlight, -0.6, 0.62, 2.12);
+  box(0.4, 0.12, 0.06, headlight, 0.6, 0.62, 2.12);
 
-  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.5), dark);
-  spoiler.position.set(0, 1.05, -2.0);
-  car.add(spoiler);
-  for (const sx of [-0.7, 0.7]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.12), dark);
-    post.position.set(sx, 0.8, -1.9);
-    car.add(post);
+  // Tail: lights, diffuser and twin exhausts.
+  box(0.5, 0.1, 0.06, taillight, -0.65, 0.66, -2.12);
+  box(0.5, 0.1, 0.06, taillight, 0.65, 0.66, -2.12);
+  box(1.6, 0.12, 0.3, dark, 0, 0.2, -2.05);
+  for (const x of [-0.45, 0.45]) {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.22, 12), chrome);
+    pipe.rotation.x = Math.PI / 2;
+    pipe.position.set(x, 0.3, -2.18);
+    car.add(pipe);
   }
 
-  // Number plate stripe in white for a simple racing look
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 4.2), new THREE.MeshStandardMaterial({ color: 0xffffff }));
-  stripe.position.set(0, 0.86, 0);
-  car.add(stripe);
+  // Spoiler on two posts.
+  box(1.9, 0.08, 0.5, dark, 0, 1.05, -2.0);
+  for (const sx of [-0.7, 0.7]) box(0.08, 0.5, 0.12, dark, sx, 0.8, -1.9);
 
-  // Wheels rotate around X, so the group is turned for steering separately.
-  const wheelGeometry = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 20);
-  wheelGeometry.rotateZ(Math.PI / 2);
-  const rimGeometry = new THREE.CylinderGeometry(0.24, 0.24, 0.38, 14);
-  rimGeometry.rotateZ(Math.PI / 2);
+  // Side details: mirrors, skirts and door lines.
+  for (const sx of [-1, 1]) {
+    box(0.18, 0.12, 0.12, paint, sx * 1.02, 1.05, 0.4);
+    box(0.06, 0.1, 2.8, dark, sx * 0.97, 0.3, 0);
+    box(0.01, 0.015, 1.8, dark, sx * 0.962, 0.62, -0.1);
+  }
+  box(0.6, 0.02, 0.6, dark, 0, 0.94, 1.0);
 
+  // Wheels: steering pivots at the front, spin around the axle.
+  const wheelMaterials = { rubber, rim };
   const wheels = [];
   const wheelPositions = [
     [-1.0, 0.42, 1.5, true],
@@ -78,9 +222,7 @@ export function createCarModel() {
   for (const [x, y, z, steers] of wheelPositions) {
     const pivot = new THREE.Group();
     pivot.position.set(x, y, z);
-    const spin = new THREE.Group();
-    spin.add(new THREE.Mesh(wheelGeometry, rubber));
-    spin.add(new THREE.Mesh(rimGeometry, rim));
+    const spin = createWheelParts(wheelMaterials);
     pivot.add(spin);
     car.add(pivot);
     wheels.push({ pivot, spin, steers });
