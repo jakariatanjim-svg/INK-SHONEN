@@ -39,17 +39,14 @@ function loadPhotoscan(material, slug, repeat) {
   const url = (suffix) => `/textures/${slug}_${suffix}_1k.jpg`;
   loader.load(url('diff'), (tex) => {
     material.map = prepare(tex, true);
-    material.bumpMap = null;
     material.needsUpdate = true;
   }, undefined, () => {});
   loader.load(url('nor_gl'), (tex) => {
     material.normalMap = prepare(tex, false);
-    material.bumpMap = null;
     material.needsUpdate = true;
   }, undefined, () => {});
   loader.load(url('rough'), (tex) => {
     material.roughnessMap = prepare(tex, false);
-    material.roughness = 1;
     material.needsUpdate = true;
   }, undefined, () => {});
 }
@@ -120,8 +117,8 @@ function addRoadsideTrees(group, curve, frames) {
     trunkGeometry,
     new THREE.MeshStandardMaterial({
       map: bark.map,
-      bumpMap: bark.bumpMap,
-      bumpScale: 2,
+      normalMap: bark.normalMap,
+      roughnessMap: bark.roughnessMap,
       roughness: 1,
     }),
     placements.length,
@@ -157,14 +154,13 @@ export function createTrack() {
 
   // Ground
   const grass = createGrassRockTextures();
-  grass.map.repeat.set(80, 80);
-  grass.bumpMap.repeat.set(80, 80);
+  for (const tex of [grass.map, grass.normalMap, grass.roughnessMap]) tex.repeat.set(80, 80);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(800, 800),
     new THREE.MeshStandardMaterial({
       map: grass.map,
-      bumpMap: grass.bumpMap,
-      bumpScale: 3,
+      normalMap: grass.normalMap,
+      roughnessMap: grass.roughnessMap,
       roughness: 1,
     }),
   );
@@ -230,9 +226,9 @@ export function createTrack() {
     roadGeometry,
     new THREE.MeshStandardMaterial({
       map: asphalt.map,
-      bumpMap: asphalt.bumpMap,
-      bumpScale: 1,
-      roughness: 0.9,
+      normalMap: asphalt.normalMap,
+      roughnessMap: asphalt.roughnessMap,
+      roughness: 1,
       side: THREE.DoubleSide,
     }),
   );
