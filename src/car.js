@@ -104,6 +104,14 @@ export function createCar(scene, startPosition, startHeading) {
     wheelSpin: 0,
     pitch: 0,
     roll: 0,
+    // Previous simulation step, used to blend the drawn pose between steps.
+    prevX: startPosition.x,
+    prevY: startPosition.z,
+    prevHeading: startHeading,
+    // Pose that is drawn this frame.
+    renderX: startPosition.x,
+    renderY: startPosition.z,
+    renderHeading: startHeading,
     onRoad: true,
     touchingWall: false,
     wheels,
@@ -114,9 +122,9 @@ export function createCar(scene, startPosition, startHeading) {
 }
 
 function syncMesh(state) {
-  state.mesh.position.set(state.position.x, 0, state.position.y);
+  state.mesh.position.set(state.renderX, 0, state.renderY);
   // Pitch and roll give the body a slight lean under throttle, brake and in corners.
-  state.mesh.rotation.set(state.pitch, state.heading, state.roll, 'YXZ');
+  state.mesh.rotation.set(state.pitch, state.renderHeading, state.roll, 'YXZ');
   for (const wheel of state.wheels) {
     if (wheel.steers) wheel.pivot.rotation.y = state.steerAngle;
     wheel.spin.rotation.x = state.wheelSpin;
@@ -144,6 +152,10 @@ function nearestSample(samples, px, pz) {
 // controls: { throttle: 0..1, brake: 0..1, steer: -1..1 }
 // samples: sampled centre line of the track, each {x, z}.
 export function updateCar(state, controls, dt, samples) {
+  state.prevX = state.position.x;
+  state.prevY = state.position.y;
+  state.prevHeading = state.heading;
+
   // Grass slows the car down, so top speed depends on where it is.
   const near = nearestSample(samples, state.position.x, state.position.y);
   state.onRoad = near.distance <= ROAD_WIDTH / 2;
@@ -203,5 +215,15 @@ export function updateCar(state, controls, dt, samples) {
   state.pitch += (targetPitch - state.pitch) * lean;
 
   state.wheelSpin += (state.speed * dt) / 0.42;
+}
+
+// Draw the car between the last two simulation steps. alpha is 0..1.
+// Heading is blended along the shortest turn, so it never spins the long way round.
+export function renderCar(state, alpha) {
+  state.renderX = state.prevX + (state.position.x - state.prevX) * alpha;
+  state.renderY = state.prevY + (state.position.y - state.prevY) * alpha;
+  let delta = state.heading - state.prevHeading;
+  delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+  state.renderHeading = state.prevHeading + delta * alpha;
   syncMesh(state);
 }
