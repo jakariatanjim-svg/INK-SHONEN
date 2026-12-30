@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROAD_WIDTH } from './track.js';
+import { ROAD_WIDTH, BARRIER_DISTANCE } from './track.js';
 
 // Tuning for an arcade feel. Units: metres and seconds.
 const MAX_SPEED = 46;        // top forward speed
@@ -11,7 +11,9 @@ const OFFROAD_LIMIT = 0.45;  // share of top speed kept on grass
 const MAX_STEER = 0.62;      // radians at the wheels
 const STEER_SPEED = 3.2;     // how fast the wheels turn toward input
 const WHEELBASE = 2.6;
-const WALL_HALF = ROAD_WIDTH / 2 + 2.2; // centre to barrier
+const CAR_HALF_WIDTH = 1.0;
+// The car centre may go this far from the centre line before the barrier stops it.
+const WALL_HALF = BARRIER_DISTANCE - CAR_HALF_WIDTH;
 
 export function createCarModel() {
   const car = new THREE.Group();
@@ -149,7 +151,8 @@ export function updateCar(state, controls, dt, samples) {
   if (idle && Math.abs(state.speed) < 0.5) state.speed = 0;
 
   // Steering: the wheels turn toward the input, the heading follows the wheels.
-  const targetSteer = controls.steer * MAX_STEER;
+  // Negated: a positive heading change turns toward -x, which is screen right for the chase camera.
+  const targetSteer = -controls.steer * MAX_STEER;
   const maxStep = STEER_SPEED * dt;
   const steerDelta = targetSteer - state.steerAngle;
   state.steerAngle += Math.max(-maxStep, Math.min(maxStep, steerDelta));
@@ -163,6 +166,7 @@ export function updateCar(state, controls, dt, samples) {
   state.position.y += Math.cos(state.heading) * state.speed * dt;
 
   // Barrier collision: push the car back inside the walls and lose speed.
+  const wasTouchingWall = state.touchingWall;
   state.touchingWall = false;
   const after = nearestSample(samples, state.position.x, state.position.y);
   if (after.distance > WALL_HALF) {
@@ -172,7 +176,8 @@ export function updateCar(state, controls, dt, samples) {
     const len = Math.hypot(nx, nz) || 1;
     state.position.x = s.x + (nx / len) * WALL_HALF;
     state.position.y = s.z + (nz / len) * WALL_HALF;
-    state.speed *= 0.6;
+    // A hard hit costs speed once. Scraping along the wall costs a little each step.
+    state.speed *= wasTouchingWall ? 0.995 : 0.6;
     state.touchingWall = true;
   }
 
