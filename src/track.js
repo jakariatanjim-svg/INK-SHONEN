@@ -8,6 +8,9 @@ const CONTROL_POINTS = [
 ];
 
 export const ROAD_WIDTH = 14;
+const KERB_WIDTH = 1.5;
+// Distance from the centre line to the inner face of each barrier.
+export const BARRIER_DISTANCE = ROAD_WIDTH / 2 + KERB_WIDTH + 0.6;
 const SEGMENTS = 600;
 
 export function createTrackCurve() {
@@ -36,14 +39,11 @@ export function createTrack() {
   const kerbColors = [];
   const kerbPositions = [];
   const kerbIndices = [];
-  const barrierPositions = [];
-  const barrierIndices = [];
 
   const frames = curve.computeFrenetFrames(SEGMENTS, true);
   const half = ROAD_WIDTH / 2;
-  const kerbWidth = 1.5;
+  const kerbWidth = KERB_WIDTH;
   let kerbIndex = 0;
-  let barrierIndex = 0;
 
   for (let i = 0; i <= SEGMENTS; i++) {
     const t = i / SEGMENTS;
@@ -77,18 +77,6 @@ export function createTrack() {
       kerbIndices.push(b + 2, b + 3, n + 2, b + 3, n + 3, n + 2);
     }
     kerbIndex++;
-
-    // Concrete barriers, a low wall just outside each kerb.
-    if (i % 4 === 0 && i < SEGMENTS) {
-      const bl = p.clone().addScaledVector(side, -(half + kerbWidth + 0.6));
-      const br = p.clone().addScaledVector(side, half + kerbWidth + 0.6);
-      const base = barrierIndex * 4;
-      barrierPositions.push(
-        bl.x, 0, bl.z, bl.x, 1.2, bl.z, br.x, 0, br.z, br.x, 1.2, br.z,
-      );
-      barrierIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
-      barrierIndex++;
-    }
   }
 
   const roadGeometry = new THREE.BufferGeometry();
@@ -136,6 +124,26 @@ export function createTrack() {
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }),
   ));
 
+  // Concrete barriers: one continuous wall along each side of the road.
+  const WALL_HEIGHT = 1.2;
+  const barrierPositions = [];
+  const barrierIndices = [];
+  for (let i = 0; i <= SEGMENTS; i++) {
+    const p = curve.getPointAt(i / SEGMENTS);
+    const side = frames.binormals[i].clone().normalize();
+    // Vertex layout per slice: [left foot, left top, right foot, right top]
+    for (const sign of [-1, 1]) {
+      const foot = p.clone().addScaledVector(side, sign * BARRIER_DISTANCE);
+      barrierPositions.push(foot.x, 0, foot.z, foot.x, WALL_HEIGHT, foot.z);
+    }
+  }
+  for (let i = 0; i < SEGMENTS; i++) {
+    const a = i * 4;
+    const b = (i + 1) * 4;
+    for (const o of [0, 2]) {
+      barrierIndices.push(a + o, b + o, a + o + 1, a + o + 1, b + o, b + o + 1);
+    }
+  }
   const barrierGeometry = new THREE.BufferGeometry();
   barrierGeometry.setAttribute('position', new THREE.Float32BufferAttribute(barrierPositions, 3));
   barrierGeometry.setIndex(barrierIndices);
