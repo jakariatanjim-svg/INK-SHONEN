@@ -18,7 +18,14 @@ const WALL_HALF = BARRIER_DISTANCE - CAR_HALF_WIDTH;
 export function createCarModel() {
   const car = new THREE.Group();
 
-  const paint = new THREE.MeshStandardMaterial({ color: 0xe10600, roughness: 0.35, metalness: 0.2 });
+  // Clear-coat paint: a thin glossy layer over the colour, like a real car.
+  const paint = new THREE.MeshPhysicalMaterial({
+    color: 0xe10600,
+    roughness: 0.4,
+    metalness: 0.2,
+    clearcoat: 1,
+    clearcoatRoughness: 0.06,
+  });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.6 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x1f3345, roughness: 0.1, metalness: 0.6 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 });
@@ -92,6 +99,8 @@ export function createCar(scene, startPosition, startHeading) {
     speed: 0,
     steerAngle: 0,
     wheelSpin: 0,
+    pitch: 0,
+    roll: 0,
     onRoad: true,
     touchingWall: false,
     wheels,
@@ -103,7 +112,8 @@ export function createCar(scene, startPosition, startHeading) {
 
 function syncMesh(state) {
   state.mesh.position.set(state.position.x, 0, state.position.y);
-  state.mesh.rotation.y = state.heading;
+  // Pitch and roll give the body a slight lean under throttle, brake and in corners.
+  state.mesh.rotation.set(state.pitch, state.heading, state.roll, 'YXZ');
   for (const wheel of state.wheels) {
     if (wheel.steers) wheel.pivot.rotation.y = state.steerAngle;
     wheel.spin.rotation.x = state.wheelSpin;
@@ -180,6 +190,14 @@ export function updateCar(state, controls, dt, samples) {
     state.speed *= wasTouchingWall ? 0.995 : 0.6;
     state.touchingWall = true;
   }
+
+  // Lean: lateral acceleration is speed times turn rate. Pitch follows throttle and brake.
+  const lateral = state.speed * turnRate;
+  const targetRoll = Math.max(-0.07, Math.min(0.07, -lateral * 0.006));
+  const targetPitch = controls.throttle * 0.02 - controls.brake * 0.035;
+  const lean = 1 - Math.exp(-8 * dt);
+  state.roll += (targetRoll - state.roll) * lean;
+  state.pitch += (targetPitch - state.pitch) * lean;
 
   state.wheelSpin += (state.speed * dt) / 0.42;
   syncMesh(state);
