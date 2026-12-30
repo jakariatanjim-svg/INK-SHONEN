@@ -91,6 +91,9 @@ export function createCarModel() {
 
 export function createCar(scene, startPosition, startHeading) {
   const { car, wheels } = createCarModel();
+  car.traverse((o) => {
+    if (o.isMesh) o.castShadow = true;
+  });
   scene.add(car);
 
   const state = {

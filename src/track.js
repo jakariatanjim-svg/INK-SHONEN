@@ -148,10 +148,12 @@ export function createTrack() {
   barrierGeometry.setAttribute('position', new THREE.Float32BufferAttribute(barrierPositions, 3));
   barrierGeometry.setIndex(barrierIndices);
   barrierGeometry.computeVertexNormals();
-  group.add(new THREE.Mesh(
+  const barrier = new THREE.Mesh(
     barrierGeometry,
     new THREE.MeshStandardMaterial({ color: 0xbfc4c9, roughness: 0.8, side: THREE.DoubleSide }),
-  ));
+  );
+  barrier.castShadow = true;
+  group.add(barrier);
 
   // Start/finish line
   const start = curve.getPointAt(0);
@@ -166,11 +168,27 @@ export function createTrack() {
   startLine.position.set(start.x, 0.035, start.z);
   group.add(startLine);
 
-  // Sun-like light so the scene reads well
+  // Low sun from the side, so the car and barriers cast soft, long shadows.
   const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(80, 120, 60);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -180;
+  sun.shadow.camera.right = 180;
+  sun.shadow.camera.top = 180;
+  sun.shadow.camera.bottom = -180;
+  sun.shadow.camera.near = 10;
+  sun.shadow.camera.far = 400;
+  sun.shadow.bias = -0.0005;
+  sun.target.position.set(0, 0, 60);
+  group.add(sun.target);
   group.add(sun);
   group.add(new THREE.HemisphereLight(0xdde8ff, 0x3f7d3a, 1.1));
+
+  // Every track surface takes shadows from the sun and the car.
+  group.traverse((o) => {
+    if (o.isMesh) o.receiveShadow = true;
+  });
 
   return { group, curve };
 }
