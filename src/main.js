@@ -100,10 +100,21 @@ function updateCamera(dt) {
 }
 updateCamera(1);
 
+// The HUD only touches the DOM when a value changes, not every frame.
+let shownSpeed = -1;
+let shownSurface = '';
 function updateHud() {
-  speedEl.textContent = Math.round(Math.abs(car.speed) * 3.6);
-  surfaceEl.textContent = car.touchingWall ? 'BARRIER' : car.onRoad ? 'ON ROAD' : 'OFF ROAD';
-  surfaceEl.dataset.state = car.touchingWall ? 'wall' : car.onRoad ? 'road' : 'grass';
+  const speed = Math.round(Math.abs(car.speed) * 3.6);
+  if (speed !== shownSpeed) {
+    shownSpeed = speed;
+    speedEl.textContent = speed;
+  }
+  const surface = car.touchingWall ? 'wall' : car.onRoad ? 'road' : 'grass';
+  if (surface !== shownSurface) {
+    shownSurface = surface;
+    surfaceEl.textContent = car.touchingWall ? 'BARRIER' : car.onRoad ? 'ON ROAD' : 'OFF ROAD';
+    surfaceEl.dataset.state = surface;
+  }
 }
 
 // Fixed-step simulation keeps driving the same on any frame rate.
