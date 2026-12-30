@@ -1,0 +1,167 @@
+import * as THREE from 'three';
+
+// Control points of a closed circuit (x, z). The road is a smooth loop through them.
+const CONTROL_POINTS = [
+  [0, 0], [60, -10], [120, 0], [150, 40], [130, 90], [80, 110],
+  [40, 90], [20, 130], [-30, 140], [-90, 120], [-120, 70], [-110, 20],
+  [-150, -20], [-150, -80], [-100, -120], [-40, -100], [-20, -60], [-60, -40], [-40, -10],
+];
+
+export const ROAD_WIDTH = 14;
+const SEGMENTS = 600;
+
+export function createTrackCurve() {
+  const points = CONTROL_POINTS.map(([x, z]) => new THREE.Vector3(x, 0, z));
+  return new THREE.CatmullRomCurve3(points, true, 'centripetal');
+}
+
+// Builds road, kerbs, barriers and ground. Returns the scene group and the curve.
+export function createTrack() {
+  const group = new THREE.Group();
+  const curve = createTrackCurve();
+
+  // Ground
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(800, 800),
+    new THREE.MeshStandardMaterial({ color: 0x3f7d3a, roughness: 1 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.05;
+  group.add(ground);
+
+  const roadPositions = [];
+  const roadNormals = [];
+  const roadIndices = [];
+  const roadUvs = [];
+  const kerbColors = [];
+  const kerbPositions = [];
+  const kerbIndices = [];
+  const barrierPositions = [];
+  const barrierIndices = [];
+
+  const frames = curve.computeFrenetFrames(SEGMENTS, true);
+  const half = ROAD_WIDTH / 2;
+  const kerbWidth = 1.5;
+  let kerbIndex = 0;
+  let barrierIndex = 0;
+
+  for (let i = 0; i <= SEGMENTS; i++) {
+    const t = i / SEGMENTS;
+    const p = curve.getPointAt(t);
+    const side = frames.binormals[i].clone().normalize();
+    // Frenet binormal points to the side; use it as the road's right-hand direction.
+    const left = p.clone().addScaledVector(side, -half);
+    const right = p.clone().addScaledVector(side, half);
+    roadPositions.push(left.x, 0.02, left.z, right.x, 0.02, right.z);
+    roadNormals.push(0, 1, 0, 0, 1, 0);
+    roadUvs.push(0, t * 80, 1, t * 80);
+    if (i < SEGMENTS) {
+      const a = i * 2;
+      roadIndices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+
+    // Kerbs alternate red and white stripes along both edges.
+    const striped = Math.floor(i / 6) % 2 === 0;
+    const kerbColor = striped ? [0.89, 0.07, 0.07] : [0.95, 0.95, 0.95];
+    const outerL = p.clone().addScaledVector(side, -(half + kerbWidth));
+    const outerR = p.clone().addScaledVector(side, half + kerbWidth);
+    kerbPositions.push(
+      outerL.x, 0.04, outerL.z, left.x, 0.04, left.z,
+      right.x, 0.04, right.z, outerR.x, 0.04, outerR.z,
+    );
+    kerbColors.push(...kerbColor, ...kerbColor, ...kerbColor, ...kerbColor);
+    if (i < SEGMENTS) {
+      const b = kerbIndex * 4;
+      const n = (i + 1) * 4;
+      kerbIndices.push(b, n, b + 1, b + 1, n, n + 1);
+      kerbIndices.push(b + 2, b + 3, n + 2, b + 3, n + 3, n + 2);
+    }
+    kerbIndex++;
+
+    // Concrete barriers, a low wall just outside each kerb.
+    if (i % 4 === 0 && i < SEGMENTS) {
+      const bl = p.clone().addScaledVector(side, -(half + kerbWidth + 0.6));
+      const br = p.clone().addScaledVector(side, half + kerbWidth + 0.6);
+      const base = barrierIndex * 4;
+      barrierPositions.push(
+        bl.x, 0, bl.z, bl.x, 1.2, bl.z, br.x, 0, br.z, br.x, 1.2, br.z,
+      );
+      barrierIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+      barrierIndex++;
+    }
+  }
+
+  const roadGeometry = new THREE.BufferGeometry();
+  roadGeometry.setAttribute('position', new THREE.Float32BufferAttribute(roadPositions, 3));
+  roadGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(roadNormals, 3));
+  roadGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(roadUvs, 2));
+  roadGeometry.setIndex(roadIndices);
+  const road = new THREE.Mesh(
+    roadGeometry,
+    new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.9 }),
+  );
+  group.add(road);
+
+  // Dashed centre line
+  const lineGeometry = new THREE.BufferGeometry();
+  const linePositions = [];
+  const lineIndices = [];
+  for (let i = 0; i < SEGMENTS; i += 8) {
+    const p = curve.getPointAt(i / SEGMENTS);
+    const side = frames.binormals[i].clone().normalize();
+    const a = p.clone().addScaledVector(side, -0.25);
+    const b = p.clone().addScaledVector(side, 0.25);
+    const base = linePositions.length / 3;
+    linePositions.push(a.x, 0.03, a.z, b.x, 0.03, b.z);
+    const next = curve.getPointAt(Math.min(1, (i + 4) / SEGMENTS));
+    const nextSide = frames.binormals[Math.min(SEGMENTS, i + 4)].clone().normalize();
+    const c = next.clone().addScaledVector(nextSide, 0.25);
+    const d = next.clone().addScaledVector(nextSide, -0.25);
+    linePositions.push(c.x, 0.03, c.z, d.x, 0.03, d.z);
+    lineIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  }
+  lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+  lineGeometry.setIndex(lineIndices);
+  group.add(new THREE.Mesh(
+    lineGeometry,
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }),
+  ));
+
+  const kerbGeometry = new THREE.BufferGeometry();
+  kerbGeometry.setAttribute('position', new THREE.Float32BufferAttribute(kerbPositions, 3));
+  kerbGeometry.setAttribute('color', new THREE.Float32BufferAttribute(kerbColors, 3));
+  kerbGeometry.setIndex(kerbIndices);
+  group.add(new THREE.Mesh(
+    kerbGeometry,
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
+  ));
+
+  const barrierGeometry = new THREE.BufferGeometry();
+  barrierGeometry.setAttribute('position', new THREE.Float32BufferAttribute(barrierPositions, 3));
+  barrierGeometry.setIndex(barrierIndices);
+  barrierGeometry.computeVertexNormals();
+  group.add(new THREE.Mesh(
+    barrierGeometry,
+    new THREE.MeshStandardMaterial({ color: 0xbfc4c9, roughness: 0.8, side: THREE.DoubleSide }),
+  ));
+
+  // Start/finish line
+  const start = curve.getPointAt(0);
+  const startDir = curve.getTangentAt(0);
+  const startLine = new THREE.Mesh(
+    new THREE.PlaneGeometry(ROAD_WIDTH, 2),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }),
+  );
+  startLine.rotation.x = -Math.PI / 2;
+  startLine.rotation.z = Math.atan2(startDir.x, startDir.z);
+  startLine.position.set(start.x, 0.035, start.z);
+  group.add(startLine);
+
+  // Sun-like light so the scene reads well
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.position.set(80, 120, 60);
+  group.add(sun);
+  group.add(new THREE.HemisphereLight(0xdde8ff, 0x3f7d3a, 1.1));
+
+  return { group, curve };
+}
