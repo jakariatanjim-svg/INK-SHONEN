@@ -4,6 +4,9 @@
 name: Temp — Fetch Poly Haven Assets
 
 on:
+  push:
+    branches:
+      - arena/a60ff82b-race-ultimate
   workflow_dispatch:
 
 permissions:
