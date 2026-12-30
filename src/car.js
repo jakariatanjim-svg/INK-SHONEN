@@ -127,48 +127,42 @@ function nearestSample(samples, px, pz) {
 
 // Advance the car by dt seconds using the current controls.
 // controls: { throttle: 0..1, brake: 0..1, steer: -1..1 }
-// samples: sampled centre line of the track.
+// samples: sampled centre line of the track, each {x, z}.
 export function updateCar(state, controls, dt, samples) {
-  const forwardX = Math.sin(state.heading);
-  const forwardZ = Math.cos(state.heading);
-
-  // Where the car is relative to the road decides the top speed.
+  // Grass slows the car down, so top speed depends on where it is.
   const near = nearestSample(samples, state.position.x, state.position.y);
-  const sample = samples[near.index];
   state.onRoad = near.distance <= ROAD_WIDTH / 2;
   const topSpeed = state.onRoad ? MAX_SPEED : MAX_SPEED * OFFROAD_LIMIT;
 
-  // Longitudinal speed
+  // Longitudinal speed: throttle pushes, brake slows, drag and rolling resistance pull back.
   let accel = controls.throttle * ACCEL;
   if (controls.brake > 0) {
-    accel -= state.speed > 0.5 ? BRAKE * controls.brake : 0;
-    if (state.speed <= 0.5) accel -= ACCEL * 0.5 * controls.brake;
+    accel -= BRAKE * controls.brake * Math.sign(state.speed || 1);
   }
-  accel -= DRAG * state.speed * Math.abs(state.speed) * 0.05 + Math.sign(state.speed) * 2;
+  accel -= Math.sign(state.speed) * (DRAG * state.speed * state.speed * 0.05 + 2);
   state.speed += accel * dt;
-  if (state.speed > topSpeed) state.speed = Math.max(topSpeed, state.speed - 20 * dt);
+  if (state.speed > topSpeed) {
+    state.speed = Math.max(topSpeed, state.speed - 20 * dt);
+  }
   state.speed = Math.max(-MAX_REVERSE, Math.min(state.speed, MAX_SPEED));
-  if (Math.abs(state.speed) < 0.05 && controls.throttle === 0 && controls.brake === 0) state.speed = 0;
+  const idle = controls.throttle === 0 && controls.brake === 0;
+  if (idle && Math.abs(state.speed) < 0.5) state.speed = 0;
 
-  // Steering: wheels turn toward the input, the heading follows the wheels.
+  // Steering: the wheels turn toward the input, the heading follows the wheels.
   const targetSteer = controls.steer * MAX_STEER;
-  const steerDelta = targetSteer - state.steerAngle;
   const maxStep = STEER_SPEED * dt;
+  const steerDelta = targetSteer - state.steerAngle;
   state.steerAngle += Math.max(-maxStep, Math.min(maxStep, steerDelta));
 
   const speedFactor = Math.min(1, Math.abs(state.speed) / 6);
   const turnRate = (state.speed / WHEELBASE) * Math.tan(state.steerAngle) * speedFactor;
   state.heading += turnRate * dt;
 
-  // Move
-  const nextForwardX = Math.sin(state.heading);
-  const nextForwardZ = Math.cos(state.heading);
-  void forwardX;
-  void forwardZ;
-  state.position.x += nextForwardX * state.speed * dt;
-  state.position.y += nextForwardZ * state.speed * dt;
+  // Move along the heading.
+  state.position.x += Math.sin(state.heading) * state.speed * dt;
+  state.position.y += Math.cos(state.heading) * state.speed * dt;
 
-  // Barrier collision: push the car back inside and lose speed.
+  // Barrier collision: push the car back inside the walls and lose speed.
   state.touchingWall = false;
   const after = nearestSample(samples, state.position.x, state.position.y);
   if (after.distance > WALL_HALF) {
@@ -183,6 +177,5 @@ export function updateCar(state, controls, dt, samples) {
   }
 
   state.wheelSpin += (state.speed * dt) / 0.42;
-  void sample;
   syncMesh(state);
 }
