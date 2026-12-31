@@ -39,6 +39,7 @@ function loadPhotoscan(material, slug, repeat) {
   const url = (suffix) => `/textures/${slug}_${suffix}_1k.jpg`;
   loader.load(url('diff'), (tex) => {
     material.map = prepare(tex, true);
+    material.userData.pomEnabled = false;
     material.needsUpdate = true;
   }, undefined, () => {});
   loader.load(url('nor_gl'), (tex) => {
@@ -133,6 +134,7 @@ function addRoadsideTrees(group, curve, frames) {
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }),
     pines.length,
   );
+  pineMesh.material.userData.leaf = true;
   pineMesh.castShadow = true;
   place(pineMesh, pines, true);
   group.add(pineMesh);
@@ -142,6 +144,7 @@ function addRoadsideTrees(group, curve, frames) {
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }),
     rounds.length,
   );
+  roundMesh.material.userData.leaf = true;
   roundMesh.castShadow = true;
   place(roundMesh, rounds, true);
   group.add(roundMesh);
@@ -154,7 +157,7 @@ export function createTrack() {
 
   // Ground
   const grass = createGrassRockTextures();
-  for (const tex of [grass.map, grass.normalMap, grass.roughnessMap]) tex.repeat.set(80, 80);
+  for (const tex of [grass.map, grass.normalMap, grass.roughnessMap, grass.heightMap]) tex.repeat.set(80, 80);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(800, 800),
     new THREE.MeshStandardMaterial({
@@ -164,6 +167,8 @@ export function createTrack() {
       roughness: 1,
     }),
   );
+  ground.material.userData.pomHeight = grass.heightMap;
+  ground.material.userData.pomScale = 0.02;
   loadPhotoscan(ground.material, 'aerial_grass_rock', [200, 200]);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.05;
@@ -232,6 +237,9 @@ export function createTrack() {
       side: THREE.DoubleSide,
     }),
   );
+  road.material.userData.pomHeight = asphalt.heightMap;
+  road.material.userData.pomScale = 0.012;
+  asphalt.heightMap.repeat.set(1, 1);
   loadPhotoscan(road.material, 'asphalt_02', [1, 1]);
   group.add(road);
 
@@ -337,5 +345,5 @@ export function createTrack() {
     if (o.isMesh) o.receiveShadow = true;
   });
 
-  return { group, curve };
+  return { group, curve, sun };
 }
