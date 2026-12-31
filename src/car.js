@@ -258,6 +258,10 @@ export function createCar(scene, startPosition, startHeading) {
     renderHeading: startHeading,
     onRoad: true,
     touchingWall: false,
+    gear: 1,
+    auto: true,
+    shiftTimer: 0,
+    handbrake: false,
     wheels,
     mesh: car,
   };
@@ -292,8 +296,52 @@ function nearestSample(samples, px, pz) {
   return { index: best, distance: Math.sqrt(bestDist) };
 }
 
+// Gearbox. Forward gears 1..5; the upshift speed is the top of each gear's range.
+const GEAR_UP = [11, 20, 30, 38, Infinity];   // m/s, shift up above this
+const GEAR_DOWN = [0, 8, 16, 25, 33];         // m/s, shift down below this (gap gives hysteresis)
+const GEAR_FORCE = [1.0, 0.85, 0.7, 0.58, 0.5]; // torque per gear: lower gears pull harder
+const REVERSE_FORCE = 0.5;
+const SHIFT_TIME = 0.35;     // seconds with no drive force while the gearbox changes gear
+const STOP_SPEED = 0.5;      // below this the car counts as stopped
+const HANDBRAKE_DECEL = 14;  // m/s^2 on the rear wheels; the rear loses grip, so the car slides
+const HANDBRAKE_YAW = 1.35;  // extra turn while the handbrake is on
+
+// Gear: -1 reverse, 0 neutral, 1..5 forward. Auto mode picks forward gears by speed.
+// Reverse: when stopped, holding brake (S / down) selects reverse and then drives backward.
+// Holding throttle while stopped in reverse selects first gear.
+function setGear(state, gear) {
+  if (gear === state.gear) return;
+  // A change between forward gears takes time. Reverse and neutral change at once.
+  if (gear > 0 && state.gear > 0) state.shiftTimer = SHIFT_TIME;
+  state.gear = gear;
+}
+
+function updateGearbox(state, controls, dt) {
+  if (state.shiftTimer > 0) state.shiftTimer = Math.max(0, state.shiftTimer - dt);
+  if (controls.toggleAuto) state.auto = !state.auto;
+  if (controls.shiftUp || controls.shiftDown) {
+    state.auto = false;
+    if (controls.shiftUp) setGear(state, Math.min(5, state.gear + 1));
+    if (controls.shiftDown) setGear(state, Math.max(-1, state.gear - 1));
+    return;
+  }
+  if (!state.auto) return;
+
+  const v = state.speed;
+  const stopped = Math.abs(v) <= STOP_SPEED;
+  if (state.gear === 0) setGear(state, 1);
+  if (stopped && controls.brake > 0 && controls.throttle === 0 && state.gear > 0) {
+    setGear(state, -1);
+  } else if (stopped && controls.throttle > 0 && state.gear === -1) {
+    setGear(state, 1);
+  }
+  if (state.shiftTimer > 0 || state.gear <= 0) return;
+  if (state.gear < 5 && v > GEAR_UP[state.gear - 1]) setGear(state, state.gear + 1);
+  else if (state.gear > 1 && v < GEAR_DOWN[state.gear - 1]) setGear(state, state.gear - 1);
+}
+
 // Advance the car by dt seconds using the current controls.
-// controls: { throttle: 0..1, brake: 0..1, steer: -1..1 }
+// controls: { throttle: 0..1, brake: 0..1, steer: -1..1, handbrake: bool, shiftUp, shiftDown, toggleAuto: one-shot bools }
 // samples: sampled centre line of the track, each {x, z}.
 export function updateCar(state, controls, dt, samples) {
   state.prevX = state.position.x;
@@ -305,19 +353,36 @@ export function updateCar(state, controls, dt, samples) {
   state.onRoad = near.distance <= ROAD_WIDTH / 2;
   const topSpeed = state.onRoad ? MAX_SPEED : MAX_SPEED * OFFROAD_LIMIT;
 
-  // Longitudinal speed: throttle pushes, brake slows, drag and rolling resistance pull back.
-  let accel = controls.throttle * ACCEL;
-  if (controls.brake > 0) {
-    accel -= BRAKE * controls.brake * Math.sign(state.speed || 1);
+  updateGearbox(state, controls, dt);
+  const handbrake = !!controls.handbrake;
+  state.handbrake = handbrake;
+  const v = state.speed;
+  const shifting = state.shiftTimer > 0;
+
+  // Drive force by gear. In reverse the brake pedal drives backward and the throttle brakes.
+  let accel = 0;
+  if (state.gear === -1) {
+    if (!shifting) accel -= controls.brake * ACCEL * REVERSE_FORCE;
+  } else if (state.gear > 0 && !shifting) {
+    const g = state.gear - 1;
+    // Rev limiter: in a gear above its range, the engine stops pulling.
+    const overRev = v > GEAR_UP[g] * 1.08;
+    if (!overRev) accel += controls.throttle * ACCEL * GEAR_FORCE[g];
   }
-  accel -= Math.sign(state.speed) * (DRAG * state.speed * state.speed * 0.05 + 2);
+  // Pedal that opposes motion: brake in forward gears, throttle in reverse.
+  const opposing = state.gear === -1 ? controls.throttle : controls.brake;
+  accel -= opposing * BRAKE * Math.sign(v);
+  if (handbrake && Math.abs(v) > STOP_SPEED) accel -= HANDBRAKE_DECEL * Math.sign(v);
+  // Air and rolling resistance.
+  accel -= Math.sign(v) * (DRAG * v * v * 0.05 + 2);
+
   state.speed += accel * dt;
   if (state.speed > topSpeed) {
     state.speed = Math.max(topSpeed, state.speed - 20 * dt);
   }
   state.speed = Math.max(-MAX_REVERSE, Math.min(state.speed, MAX_SPEED));
-  const idle = controls.throttle === 0 && controls.brake === 0;
-  if (idle && Math.abs(state.speed) < 0.5) state.speed = 0;
+  const idle = controls.throttle === 0 && controls.brake === 0 && !handbrake;
+  if (idle && Math.abs(state.speed) < STOP_SPEED) state.speed = 0;
 
   // Steering: the wheels turn toward the input, the heading follows the wheels.
   // Negated: a positive heading change turns toward -x, which is screen right for the chase camera.
@@ -329,8 +394,9 @@ export function updateCar(state, controls, dt, samples) {
   // At speed the wheels turn less, and the yaw rate is capped. Without this the car spins at top speed.
   const speedFactor = Math.min(1, Math.abs(state.speed) / 6);
   const steerScale = 1 / (1 + Math.abs(state.speed) / 20);
-  const rawTurn = (state.speed / WHEELBASE) * Math.tan(state.steerAngle * steerScale) * speedFactor;
-  const turnRate = Math.max(-MAX_YAW_RATE, Math.min(MAX_YAW_RATE, rawTurn));
+  const slide = handbrake && Math.abs(state.speed) > STOP_SPEED ? HANDBRAKE_YAW : 1;
+  const rawTurn = (state.speed / WHEELBASE) * Math.tan(state.steerAngle * steerScale) * speedFactor * slide;
+  const turnRate = Math.max(-MAX_YAW_RATE * slide, Math.min(MAX_YAW_RATE * slide, rawTurn));
   state.heading += turnRate * dt;
 
   // Move along the heading.
@@ -362,6 +428,31 @@ export function updateCar(state, controls, dt, samples) {
   state.pitch += (targetPitch - state.pitch) * lean;
 
   state.wheelSpin += (state.speed * dt) / 0.42;
+}
+
+// Put the car back on the road at the nearest centre-line point, facing along the track, stopped.
+export function resetCar(state, samples) {
+  const near = nearestSample(samples, state.position.x, state.position.y);
+  const n = samples.length;
+  const before = samples[(near.index - 1 + n) % n];
+  const after = samples[(near.index + 1) % n];
+  const s = samples[near.index];
+  const heading = Math.atan2(after.x - before.x, after.z - before.z);
+  state.position.set(s.x, s.z);
+  state.heading = heading;
+  state.speed = 0;
+  state.steerAngle = 0;
+  state.gear = 1;
+  state.shiftTimer = 0;
+  state.roll = 0;
+  state.pitch = 0;
+  state.touchingWall = false;
+  state.prevX = s.x;
+  state.prevY = s.z;
+  state.prevHeading = heading;
+  state.renderX = s.x;
+  state.renderY = s.z;
+  state.renderHeading = heading;
 }
 
 // Draw the car between the last two simulation steps. alpha is 0..1.
