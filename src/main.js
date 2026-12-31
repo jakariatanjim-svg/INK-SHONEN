@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createTrack } from './track.js';
 import { createCar, updateCar, renderCar } from './car.js';
 import { createControls, isTouchDevice } from './controls.js';
-import { setupCascadedShadows, setupGraphics, updateGraphics } from './graphics.js';
+import { setupSunShadows, setupGraphics, updateGraphics } from './graphics.js';
 import { Puddles, SmokePool } from './effects.js';
 import { createCinematic } from './cinematic.js';
 import './style.css';
@@ -14,7 +14,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 // Soft shadows and a filmic tone curve so bright areas do not burn out to flat white.
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
 app.appendChild(renderer.domElement);
@@ -39,7 +39,7 @@ const car = createCar(scene, startPoint, startHeading);
 // The car sits on layers 0 and 1. Layer 1 alone is drawn for the motion-blur pass.
 car.mesh.traverse((o) => o.layers.enable(1));
 camera.layers.enable(1);
-setupCascadedShadows(camera, scene, sun);
+setupSunShadows(sun);
 setupGraphics(scene);
 const sunDirection = sun.position.clone().sub(sun.target.position).normalize();
 

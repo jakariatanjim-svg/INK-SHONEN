@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { registerMaterial } from './graphics.js';
 
 // Ripple simulation on wet road puddles.
 // Each puddle is a small grid where a damped wave equation runs every frame.
@@ -35,7 +34,6 @@ class Puddle {
       opacity: 0.8,
       depthWrite: false,
     });
-    registerMaterial(this.material);
     const geometry = new THREE.CircleGeometry(radius, 48);
     geometry.rotateX(-Math.PI / 2);
     this.mesh = new THREE.Mesh(geometry, this.material);
