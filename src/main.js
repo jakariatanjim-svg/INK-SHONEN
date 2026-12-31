@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTrack } from './track.js';
-import { createCar, updateCar, renderCar } from './car.js';
+import { createCar, updateCar, renderCar, resetCar } from './car.js';
 import { createControls, isTouchDevice } from './controls.js';
 import { setupSunShadows, setupGraphics, updateGraphics } from './graphics.js';
 import { Puddles, SmokePool } from './effects.js';
@@ -59,16 +59,21 @@ const controls = createControls(app);
 // HUD
 const hud = document.createElement('div');
 hud.className = 'hud';
-hud.innerHTML = '<div class="speed"><span class="value">0</span><span class="unit">km/h</span></div><div class="surface">ON ROAD</div>';
+hud.innerHTML = '<div class="speed"><span class="value">0</span><span class="unit">km/h</span></div><div class="gear"><span class="g">N</span><span class="mode">AUTO</span></div><div class="handbrake" hidden>HAND</div><div class="surface">ON ROAD</div>';
 app.appendChild(hud);
 const speedEl = hud.querySelector('.value');
 const surfaceEl = hud.querySelector('.surface');
+const gearEl = hud.querySelector('.gear .g');
+const modeEl = hud.querySelector('.gear .mode');
+const handbrakeEl = hud.querySelector('.handbrake');
+let shownGear = '';
+let shownMode = '';
 
 const hint = document.createElement('div');
 hint.className = 'hint';
 hint.textContent = isTouchDevice()
   ? 'Use the buttons to steer, accelerate and brake.'
-  : 'Arrow keys or W A S D to drive. Down or S to brake.';
+  : 'Arrow keys or W A S D to drive. Down or S to brake, and to reverse from a stop. Space handbrake, Q E gears, C auto or manual, R reset.';
 app.appendChild(hint);
 setTimeout(() => hint.classList.add('fade'), 4000);
 
@@ -125,6 +130,17 @@ updateCamera(1);
 let shownSpeed = -1;
 let shownSurface = '';
 function updateHud() {
+  const gear = car.gear === -1 ? 'R' : car.gear === 0 ? 'N' : String(car.gear);
+  if (gear !== shownGear) {
+    shownGear = gear;
+    gearEl.textContent = gear;
+  }
+  const mode = car.auto ? 'AUTO' : 'MANUAL';
+  if (mode !== shownMode) {
+    shownMode = mode;
+    modeEl.textContent = mode;
+  }
+  handbrakeEl.hidden = !car.handbrake;
   const speed = Math.round(Math.abs(car.speed) * 3.6);
   if (speed !== shownSpeed) {
     shownSpeed = speed;
@@ -148,9 +164,16 @@ function frame(now) {
   last = now;
   accumulator += frameTime;
   const input = controls.update();
+  if (input.reset) {
+    resetCar(car, samples);
+    accumulator = 0;
+  }
+  // Gear pulses apply on the first fixed step of this frame only.
+  let pulses = { shiftUp: input.shiftUp, shiftDown: input.shiftDown, toggleAuto: input.toggleAuto };
   while (accumulator >= STEP) {
     const wasTouchingWall = car.touchingWall;
-    updateCar(car, input, STEP, samples);
+    updateCar(car, { ...input, ...pulses }, STEP, samples);
+    pulses = { shiftUp: false, shiftDown: false, toggleAuto: false };
     if (car.touchingWall && !wasTouchingWall) addTrauma(0.45);
     accumulator -= STEP;
   }

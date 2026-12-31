@@ -140,3 +140,48 @@ canvas {
     transition: none;
   }
 }
+
+.hud .gear {
+  margin-top: 4px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-weight: 700;
+}
+
+.hud .gear .g {
+  font-size: 28px;
+}
+
+.hud .gear .mode {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.hud .handbrake {
+  margin-top: 2px;
+  color: #ffb347;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.hud .handbrake[hidden] {
+  display: none;
+}
+
+.touch-controls .pad-extra {
+  position: absolute;
+  right: 16px;
+  bottom: calc(100% + 8px);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 70vw;
+}
+
+.touch-controls .pad-extra button {
+  width: 64px;
+  height: 46px;
+  border-radius: 12px;
+  font-size: 13px;
+}

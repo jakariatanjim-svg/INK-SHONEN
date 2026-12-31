@@ -6,7 +6,12 @@ const KEY_MAP = {
   ArrowDown: 'brake', KeyS: 'brake',
   ArrowLeft: 'left', KeyA: 'left',
   ArrowRight: 'right', KeyD: 'right',
+  Space: 'handbrake',
+  KeyR: 'reset', KeyE: 'shiftUp', KeyQ: 'shiftDown', KeyC: 'toggleAuto',
 };
+
+// Actions that happen once per press (not while held).
+const PULSE = new Set(['reset', 'shiftUp', 'shiftDown', 'toggleAuto']);
 
 const coarsePointer = window.matchMedia('(pointer: coarse)');
 const finePointer = window.matchMedia('(any-pointer: fine)');
@@ -16,19 +21,27 @@ export function isTouchDevice() {
 }
 
 export function createControls(root) {
-  const held = { throttle: false, brake: false, left: false, right: false };
-  const controls = { throttle: 0, brake: 0, steer: 0 };
+  const held = { throttle: false, brake: false, left: false, right: false, handbrake: false };
+  const pulses = { reset: false, shiftUp: false, shiftDown: false, toggleAuto: false };
+  const controls = { throttle: 0, brake: 0, steer: 0, handbrake: false };
+  const pulse = (action) => {
+    pulses[action] = true;
+  };
 
   // Keyboard
   const onKeyDown = (e) => {
     const action = KEY_MAP[e.code];
     if (!action) return;
-    held[action] = true;
     e.preventDefault();
+    if (PULSE.has(action)) {
+      if (!e.repeat) pulse(action);
+      return;
+    }
+    held[action] = true;
   };
   const onKeyUp = (e) => {
     const action = KEY_MAP[e.code];
-    if (!action) return;
+    if (!action || PULSE.has(action)) return;
     held[action] = false;
   };
   window.addEventListener('keydown', onKeyDown);
@@ -46,15 +59,28 @@ export function createControls(root) {
       <button type="button" data-action="right" aria-label="Steer right">▶</button>
     </div>
     <div class="pad pad-pedals">
-      <button type="button" data-action="brake" aria-label="Brake">BRAKE</button>
+      <button type="button" data-action="brake" aria-label="Brake / reverse">BRAKE</button>
       <button type="button" data-action="throttle" aria-label="Accelerate">GAS</button>
+    </div>
+    <div class="pad pad-extra">
+      <button type="button" data-action="handbrake" data-kind="hold" aria-label="Handbrake">HAND</button>
+      <button type="button" data-action="shiftDown" data-kind="pulse" aria-label="Gear down">−</button>
+      <button type="button" data-action="toggleAuto" data-kind="pulse" aria-label="Toggle automatic gears">AUTO</button>
+      <button type="button" data-action="shiftUp" data-kind="pulse" aria-label="Gear up">+</button>
+      <button type="button" data-action="reset" data-kind="pulse" aria-label="Reset car to road">RESET</button>
     </div>
   `;
   root.appendChild(overlay);
 
   const buttons = overlay.querySelectorAll('button');
   const press = (btn, down) => {
-    held[btn.dataset.action] = down;
+    const action = btn.dataset.action;
+    if (btn.dataset.kind === 'pulse') {
+      if (down) pulse(action);
+      btn.classList.toggle('active', down);
+      return;
+    }
+    held[action] = down;
     btn.classList.toggle('active', down);
   };
   for (const btn of buttons) {
@@ -65,7 +91,8 @@ export function createControls(root) {
     });
     const release = (e) => {
       e.preventDefault();
-      press(btn, false);
+      if (btn.dataset.kind === 'pulse') btn.classList.remove('active');
+      else press(btn, false);
     };
     btn.addEventListener('pointerup', release);
     btn.addEventListener('pointercancel', release);
@@ -80,11 +107,17 @@ export function createControls(root) {
   coarsePointer.addEventListener('change', applyVisibility);
   finePointer.addEventListener('change', applyVisibility);
 
-  // Turn held keys into the three values the car uses.
+  // Turn held keys into the values the car uses. Pulses (reset, gear, auto) are returned once.
   const update = () => {
     controls.throttle = held.throttle ? 1 : 0;
     controls.brake = held.brake ? 1 : 0;
     controls.steer = (held.left ? -1 : 0) + (held.right ? 1 : 0);
+    controls.handbrake = held.handbrake;
+    controls.reset = pulses.reset;
+    controls.shiftUp = pulses.shiftUp;
+    controls.shiftDown = pulses.shiftDown;
+    controls.toggleAuto = pulses.toggleAuto;
+    for (const k of Object.keys(pulses)) pulses[k] = false;
     return controls;
   };
 
