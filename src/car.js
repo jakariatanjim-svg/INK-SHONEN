@@ -183,14 +183,25 @@ export function createCarModel() {
   car.add(new THREE.Mesh(extrudeAcross(bodyProfile(), 1.92, 0.06), paint));
   car.add(new THREE.Mesh(extrudeAcross(cabinProfile(), 1.5, 0.05), glass));
 
+  // Wheel arches: a dark arc on each side, so the wheels sit in cut-out wells, not on the panel.
+  const arch = new THREE.TorusGeometry(0.5, 0.045, 10, 36, Math.PI);
+  arch.rotateY(Math.PI / 2);
+  for (const z of [1.5, -1.4]) {
+    for (const sx of [-1, 1]) {
+      const mesh = new THREE.Mesh(arch, dark);
+      mesh.position.set(sx * 0.98, 0.42, z);
+      car.add(mesh);
+    }
+  }
+
   // Racing stripe along the bonnet and roof line.
   box(0.5, 0.02, 3.2, stripe, 0, 0.935, 0.2);
 
   // Nose: grille, splitter, headlights.
   box(0.9, 0.22, 0.05, dark, 0, 0.5, 2.13);
   box(1.9, 0.05, 0.4, dark, 0, 0.2, 2.2);
-  box(0.4, 0.12, 0.06, headlight, -0.6, 0.62, 2.12);
-  box(0.4, 0.12, 0.06, headlight, 0.6, 0.62, 2.12);
+  box(0.42, 0.08, 0.06, headlight, -0.6, 0.5, 2.1);
+  box(0.42, 0.08, 0.06, headlight, 0.6, 0.5, 2.1);
 
   // Tail: lights, diffuser and twin exhausts.
   box(0.5, 0.1, 0.06, taillight, -0.65, 0.66, -2.12);
@@ -213,7 +224,6 @@ export function createCarModel() {
     box(0.06, 0.1, 2.8, dark, sx * 0.97, 0.3, 0);
     box(0.01, 0.015, 1.8, dark, sx * 0.962, 0.62, -0.1);
   }
-  box(0.6, 0.02, 0.6, dark, 0, 0.94, 1.0);
 
   // Wheels: steering pivots at the front, spin around the axle.
   // Photoscan maps for the tyres and rims. The procedural colours stay until the files load.
