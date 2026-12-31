@@ -1,11 +1,9 @@
 import * as THREE from 'three';
-import { CSM } from 'three/examples/jsm/csm/CSM.js';
 
 // Shared rendering upgrades for the track and the car:
 // cascaded shadow maps, parallax occlusion mapping and leaf translucency.
 // Patches are chained, so several can be applied to one material.
 
-let csm = null;
 const pomMaterials = [];
 
 // Adds a shader patch without replacing one that is already there.
@@ -22,29 +20,12 @@ function chainPatch(material, name, patch) {
   material.needsUpdate = true;
 }
 
-// Cascaded shadow maps: three cascades split the view, so near shadows are sharp and far ones still cover the road.
-// The sun keeps lighting the scene. CSM supplies all the shadows, so the sun no longer casts its own.
-export function setupCascadedShadows(camera, scene, sun) {
-  const direction = sun.target.position.clone().sub(sun.position).normalize();
-  csm = new CSM({
-    camera,
-    parent: scene,
-    cascades: 3,
-    maxFar: 260,
-    shadowMapSize: 2048,
-    lightDirection: direction,
-    fade: true,
-  });
-  // CSM's own lights only cast shadows. Their intensity is zero so they add no extra light.
-  csm.lights.forEach((light) => { light.intensity = 0; });
-  sun.castShadow = false;
-  csm.updateFrustums();
-  return csm;
-}
-
-// Lets a material take CSM shadows. Call this before any other patch on the material.
-export function registerMaterial(material) {
-  if (csm && material.isMeshStandardMaterial) csm.setupMaterial(material);
+// Sun shadows: one shadow map covering the track. CSM was tried here, but its shader
+// patch caused WebGL errors that stopped some meshes (including the car) from drawing.
+export function setupSunShadows(sun) {
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0005;
 }
 
 // Parallax occlusion mapping. The height map is ray-marched in tangent space,
@@ -117,24 +98,22 @@ for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
   });
 }
 
-// Puts the track's standard materials under CSM, then adds the per-material patches.
+// Adds the per-material patches (parallax and leaf translucency) to the track and car materials.
 export function setupGraphics(scene) {
   const materials = new Set();
   scene.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material)) materials.add(m);
   });
-  materials.forEach((m) => registerMaterial(m));
   materials.forEach((m) => {
     if (m.userData.pomHeight) applyParallax(m);
     if (m.userData.leaf) applyLeafTranslucency(m);
   });
-  // Every light, including CSM's, must be on layer 1 so the car-only pass can light the car.
+  // Every light must be on layer 1 so the car-only pass can light the car.
   scene.traverse((o) => { if (o.isLight) o.layers.enable(1); });
 }
 
 export function updateGraphics() {
-  if (csm) csm.update();
   for (const m of pomMaterials) {
     m.userData.pomUniform.value = m.userData.pomEnabled === false ? 0 : (m.userData.pomScale || 0);
   }

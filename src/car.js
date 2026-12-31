@@ -11,6 +11,7 @@ const OFFROAD_LIMIT = 0.45;  // share of top speed kept on grass
 const MAX_STEER = 0.62;      // radians at the wheels
 const STEER_SPEED = 3.2;     // how fast the wheels turn toward input
 const WHEELBASE = 2.6;
+const MAX_YAW_RATE = 1.2;    // radians per second, the most the car can turn
 const CAR_HALF_WIDTH = 1.0;
 // The car centre may go this far from the centre line before the barrier stops it.
 const WALL_HALF = BARRIER_DISTANCE - CAR_HALF_WIDTH;
@@ -325,8 +326,11 @@ export function updateCar(state, controls, dt, samples) {
   const steerDelta = targetSteer - state.steerAngle;
   state.steerAngle += Math.max(-maxStep, Math.min(maxStep, steerDelta));
 
+  // At speed the wheels turn less, and the yaw rate is capped. Without this the car spins at top speed.
   const speedFactor = Math.min(1, Math.abs(state.speed) / 6);
-  const turnRate = (state.speed / WHEELBASE) * Math.tan(state.steerAngle) * speedFactor;
+  const steerScale = 1 / (1 + Math.abs(state.speed) / 20);
+  const rawTurn = (state.speed / WHEELBASE) * Math.tan(state.steerAngle * steerScale) * speedFactor;
+  const turnRate = Math.max(-MAX_YAW_RATE, Math.min(MAX_YAW_RATE, rawTurn));
   state.heading += turnRate * dt;
 
   // Move along the heading.
