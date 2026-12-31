@@ -215,6 +215,7 @@ function toMaps(rgb, height, roughness, normalStrength) {
     map: make(colourCanvas(SIZE, SIZE, rgb), true),
     normalMap: make(normalCanvas(SIZE, SIZE, height, normalStrength), false),
     roughnessMap: make(greyCanvas(SIZE, SIZE, roughness), false),
+    heightMap: make(greyCanvas(SIZE, SIZE, height), false),
   };
 }
 

@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { createTrack } from './track.js';
 import { createCar, updateCar, renderCar } from './car.js';
 import { createControls, isTouchDevice } from './controls.js';
+import { setupCascadedShadows, setupGraphics, updateGraphics } from './graphics.js';
+import { Puddles, SmokePool } from './effects.js';
+import { createCinematic } from './cinematic.js';
 import './style.css';
 
 const app = document.getElementById('app');
@@ -22,7 +25,7 @@ scene.fog = new THREE.Fog(0x9fd4ff, 220, 520);
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
 
-const { group: trackGroup, curve } = createTrack();
+const { group: trackGroup, curve, sun } = createTrack();
 scene.add(trackGroup);
 
 // Dense samples of the centre line, used for the car's track position and walls.
@@ -32,6 +35,24 @@ const startPoint = curve.getPointAt(0);
 const startTangent = curve.getTangentAt(0);
 const startHeading = Math.atan2(startTangent.x, startTangent.z);
 const car = createCar(scene, startPoint, startHeading);
+
+// The car sits on layers 0 and 1. Layer 1 alone is drawn for the motion-blur pass.
+car.mesh.traverse((o) => o.layers.enable(1));
+camera.layers.enable(1);
+setupCascadedShadows(camera, scene, sun);
+setupGraphics(scene);
+const sunDirection = sun.position.clone().sub(sun.target.position).normalize();
+
+// Wet puddles beside the racing line, with rain and tyre splashes making rings.
+const puddleCentres = [0.2, 0.47, 0.73].map((t) => {
+  const p = curve.getPointAt(t);
+  const tangent = curve.getTangentAt(t);
+  const side = t > 0.4 ? 3.5 : -3.5;
+  return { x: p.x - tangent.z * side, z: p.z + tangent.x * side, radius: 2.6 };
+});
+const puddles = new Puddles(scene, puddleCentres);
+const smoke = new SmokePool(scene);
+const cinematic = createCinematic(renderer, scene, camera, sunDirection);
 
 const controls = createControls(app);
 
@@ -136,7 +157,27 @@ function frame(now) {
   renderCar(car, accumulator / STEP);
   updateCamera(frameTime);
   updateHud();
-  renderer.render(scene, camera);
+
+  // Tyre smoke when the car slides or brakes hard.
+  const yawRate = (car.heading - car.prevHeading) / STEP;
+  const lateral = car.speed * yawRate;
+  const braking = controls.brake > 0 && Math.abs(car.speed) > 8;
+  if ((Math.abs(lateral) > 6 || braking) && Math.random() < 0.6) {
+    const h = car.renderHeading;
+    smoke.emit(car.renderX - Math.sin(h) * 1.6, 0.4, car.renderY - Math.cos(h) * 1.6);
+  }
+  smoke.update(frameTime);
+  puddles.update(frameTime, car.renderX, car.renderY, Math.abs(car.speed));
+  updateGraphics();
+
+  cinematic.render({
+    dt: frameTime,
+    carNow: [car.renderX, car.renderY],
+    carPrev: [car.prevX, car.prevY],
+    hazeOn: !reducedMotion.matches,
+    blurOn: !reducedMotion.matches,
+    raysOn: true,
+  });
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -145,5 +186,6 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  cinematic.setSize(window.innerWidth, window.innerHeight);
 });
 
