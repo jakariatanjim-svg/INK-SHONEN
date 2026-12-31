@@ -80,27 +80,29 @@ function getFlakeTexture() {
   return texture;
 }
 
-// Side profile of the body, drawn in metres: u runs from tail (-2.1) to nose (2.1), v is height.
+// Side profile of the body, drawn in metres: u runs from tail (-2.15) to nose (2.2), v is height.
+// A low, wedge-shaped supercar: the nose sits low, the rear deck rises over the wheels.
 function bodyProfile() {
   const shape = new THREE.Shape();
-  shape.moveTo(-2.1, 0.3);
-  shape.lineTo(-2.1, 0.7);
-  shape.quadraticCurveTo(-2.05, 0.9, -1.7, 0.92);
-  shape.quadraticCurveTo(1.4, 0.92, 1.85, 0.7);
-  shape.quadraticCurveTo(2.15, 0.6, 2.15, 0.4);
-  shape.quadraticCurveTo(2.15, 0.28, 1.9, 0.27);
-  shape.lineTo(-1.9, 0.27);
-  shape.quadraticCurveTo(-2.1, 0.27, -2.1, 0.3);
+  shape.moveTo(-2.15, 0.32);
+  shape.lineTo(-2.15, 0.8);
+  shape.quadraticCurveTo(-2.1, 0.92, -1.6, 0.95);
+  shape.lineTo(0.9, 0.95);
+  shape.quadraticCurveTo(1.7, 0.92, 2.2, 0.6);
+  shape.quadraticCurveTo(2.3, 0.45, 2.2, 0.36);
+  shape.quadraticCurveTo(2.1, 0.29, 1.8, 0.28);
+  shape.lineTo(-1.9, 0.28);
+  shape.quadraticCurveTo(-2.15, 0.28, -2.15, 0.32);
   return shape;
 }
 
-// Side profile of the glass cabin.
+// Side profile of the glass cabin: a low, sharp greenhouse.
 function cabinProfile() {
   const shape = new THREE.Shape();
-  shape.moveTo(-1.1, 0.85);
-  shape.lineTo(-0.85, 1.42);
-  shape.quadraticCurveTo(-0.6, 1.52, 0.0, 1.5);
-  shape.quadraticCurveTo(0.35, 1.45, 0.55, 0.85);
+  shape.moveTo(-1.0, 0.93);
+  shape.lineTo(-0.45, 1.22);
+  shape.quadraticCurveTo(-0.1, 1.28, 0.5, 1.12);
+  shape.lineTo(0.95, 0.93);
   shape.closePath();
   return shape;
 }
