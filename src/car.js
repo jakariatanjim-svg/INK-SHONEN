@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ROAD_WIDTH, BARRIER_DISTANCE } from './track.js';
+import { loadPhotoscan } from './photo-textures.js';
 
 // Tuning for an arcade feel. Units: metres and seconds.
 const MAX_SPEED = 46;        // top forward speed
@@ -213,6 +214,9 @@ export function createCarModel() {
   box(0.6, 0.02, 0.6, dark, 0, 0.94, 1.0);
 
   // Wheels: steering pivots at the front, spin around the axle.
+  // Photoscan maps for the tyres and rims. The procedural colours stay until the files load.
+  loadPhotoscan(rubber, 'tyre', [2, 1]);
+  loadPhotoscan(rim, 'rim', [1, 1]);
   const wheelMaterials = { rubber, rim };
   const wheels = [];
   const wheelPositions = [

@@ -1,0 +1,36 @@
+name: Build Race Ultimate
+
+# Runs only when started by hand from the Actions tab. The build step runs the
+# prebuild script, which downloads the Poly Haven textures into public/textures/,
+# and Vite copies them into dist/. The dist/ folder is uploaded as an artifact.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build (downloads textures first)
+        run: npm run build
+
+      - name: Show downloaded textures
+        run: ls -la public/textures dist/textures || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: race-ultimate-build
+          path: dist/
+          retention-days: 14

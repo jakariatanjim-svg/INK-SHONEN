@@ -1,0 +1,7 @@
+{
+  "road": { "slug": "aerial_asphalt_01", "res": "2k" },
+  "ground": { "slug": "aerial_grass_rock", "res": "2k" },
+  "bark": { "slug": "bark_brown_02", "res": "1k" },
+  "tyre": { "slug": "rubber_tiles", "res": "1k" },
+  "rim": { "slug": "metal_plate", "res": "1k" }
+}
