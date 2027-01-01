@@ -1,95 +1,125 @@
-import { Entity, Mat4, Quat, Vec3 } from 'playcanvas';
+import { Entity, Mat4, Quat, Skin, SkinInstance, Vec3, type GraphicsDevice } from 'playcanvas';
+import { BONE_ORDER, JOINTS, PARENTS, type BoneId } from './anatomy';
 
-export type BoneId = 'hips' | 'torso' | 'head' | 'leftArm' | 'leftHand' |
-  'rightArm' | 'rightHand' | 'leftThigh' | 'leftShin' | 'rightThigh' | 'rightShin';
-export type Weights = Partial<Record<BoneId,number>>;
-type Bone = { entity: Entity; inverseBind: Mat4; transform: Mat4 };
-const REST: [BoneId,BoneId | null,number,number][] = [
-  ['hips',null,0,1.12], ['torso','hips',0,0.33], ['head','torso',0,0.62],
-  ['leftArm','torso',-0.23,0.44], ['leftHand','leftArm',-0.22,-0.40],
-  ['rightArm','torso',0.23,0.44], ['rightHand','rightArm',0.22,-0.40],
-  ['leftThigh','hips',-0.12,0], ['leftShin','leftThigh',-0.14,-0.53],
-  ['rightThigh','hips',0.12,0], ['rightShin','rightThigh',0.14,-0.53],
-];
+type Bone = { entity: Entity; inverseBind: Mat4; rest: Vec3 };
 
 export class StickRig {
-  readonly root = new Entity('Silhouette skeleton');
+  readonly root = new Entity('Fighter armature');
   readonly bones = {} as Record<BoneId,Bone>;
+  private actor: Entity;
   private inverseRoot = new Mat4();
   private relative = new Mat4();
-  private rotation = new Quat();
 
   constructor(parent: Entity) {
+    this.actor = parent;
     parent.addChild(this.root);
-    for (const [id,parentId,x,y] of REST) {
+    for (const id of BONE_ORDER) {
+      const parentId = PARENTS[id];
       const entity = new Entity(id);
       (parentId ? this.bones[parentId].entity : this.root).addChild(entity);
-      entity.setLocalPosition(x,y,0);
-      this.bones[id] = { entity,inverseBind: new Mat4(),transform: new Mat4() };
+      const joint = JOINTS[id],base = parentId ? JOINTS[parentId] : [0,0,0];
+      const rest = new Vec3(joint[0]-base[0],joint[1]-base[1],joint[2]-base[2]);
+      entity.setLocalPosition(rest);
+      this.bones[id] = { entity,rest,inverseBind: new Mat4() };
     }
-    this.inverseRoot.copy(this.root.getWorldTransform()).invert();
-    for (const [id] of REST) {
+    this.inverseRoot.copy(parent.getWorldTransform()).invert();
+    for (const id of BONE_ORDER) {
       this.relative.mul2(this.inverseRoot,this.bones[id].entity.getWorldTransform());
       this.bones[id].inverseBind.copy(this.relative).invert();
     }
   }
 
-  pose(time: number,phase: number,locomotion: number,direction: number,running: number,reduced: boolean): void {
-    const idle = reduced ? 0 : 1-locomotion;
-    const breath = Math.sin(time*1.9+phase)*idle;
-    const swing = Math.sin(phase);
-    const bounce = (1-Math.cos(phase*2))*0.024*locomotion;
-    this.root.setLocalPosition(0,breath*0.009+bounce,0);
-    this.root.setLocalEulerAngles(0,0,-direction*locomotion*(2+running*3));
-    this.turn('hips',0,0,-swing*1.2*locomotion);
-    this.turn('torso',0,swing*2*locomotion,breath*0.45);
-    this.bones.torso.entity.setLocalScale(1,1+breath*0.006,1);
-    this.turn('head',0,0,-breath*0.4);
-    // Lateral strides match the fighting plane, with a small depth swing for readable overlap.
-    const stride = locomotion*(20+running*14);
-    this.turn('leftThigh',swing*stride*0.32,0,-swing*direction*stride);
-    this.turn('rightThigh',-swing*stride*0.32,0,swing*direction*stride);
-    this.turn('leftShin',Math.max(0,-swing)*12*locomotion,0,
-      Math.max(0,-swing)*direction*(25+running*18)*locomotion);
-    this.turn('rightShin',Math.max(0,swing)*12*locomotion,0,
-      Math.max(0,swing)*direction*(25+running*18)*locomotion);
-    this.turn('leftArm',-swing*stride*0.4,0,-breath*0.7+swing*direction*stride*0.7);
-    this.turn('rightArm',swing*stride*0.4,0,breath*0.7-swing*direction*stride*0.7);
-    this.turn('leftHand',-locomotion*(12+running*18),0,breath*0.5);
-    this.turn('rightHand',-locomotion*(12+running*18),0,-breath*0.5);
-    this.inverseRoot.copy(this.root.parent!.getWorldTransform()).invert();
-    for (const [id] of REST) {
+  createSkin(device: GraphicsDevice): Skin {
+    return new Skin(device,BONE_ORDER.map((id) => this.bones[id].inverseBind.clone()),BONE_ORDER);
+  }
+
+  bind(skin: Skin): SkinInstance {
+    const instance = new SkinInstance(skin);
+    instance.bones = BONE_ORDER.map((id) => this.bones[id].entity);
+    return instance;
+  }
+
+  pose(time: number,phase: number,locomotion: number,_direction: number,running: number,reduced: boolean): void {
+    // Pose real joint entities. The engine skins both vertices and normals from these bones.
+    for (const id of BONE_ORDER) {
       const bone = this.bones[id];
-      this.relative.mul2(this.inverseRoot,bone.entity.getWorldTransform());
-      bone.transform.mul2(this.relative,bone.inverseBind);
+      bone.entity.setLocalPosition(bone.rest);
+      bone.entity.setLocalEulerAngles(0,0,0);
+      bone.entity.setLocalScale(1,1,1);
     }
-    // Keep the support foot above the stone instead of letting the stride sink into it.
-    const foot = new Vec3();
-    let lowest = Infinity;
-    for (const side of [-1,1]) {
-      for (const x of [0.30,0.47]) {
-        this.bones[side < 0 ? 'leftShin' : 'rightShin'].transform.transformPoint(
-          new Vec3(side*x,0.055,0),foot);
-        lowest = Math.min(lowest,foot.y);
+    const idle = reduced ? 0 : 1-locomotion;
+    const breath = Math.sin(time*1.9)*idle;
+    const swing = Math.sin(phase);
+    const bob = Math.cos(phase*2)*0.012*locomotion;
+    this.bones.hips.entity.setLocalPosition(0,1.10-locomotion*(0.035+running*0.045)+bob,0);
+    this.turn('hips',locomotion*(2+running*3),swing*2*locomotion,swing*locomotion*1.0);
+    this.turn('spine',breath*0.45,0,breath*0.35);
+    this.turn('chest',locomotion*(2+running*3),-swing*3*locomotion,0);
+    this.bones.chest.entity.setLocalScale(1+breath*0.006,1+breath*0.006,1+breath*0.012);
+    this.turn('neck',-locomotion*(2+running*3),0,0);
+    this.turn('head',-breath*0.4,breath*0.4,0);
+    const armSwing = (24+running*20)*locomotion;
+    this.turn('leftArm',swing*armSwing,0,-breath*0.6);
+    this.turn('rightArm',-swing*armSwing,0,breath*0.6);
+    this.turn('leftForearm',-locomotion*(14+running*34)-Math.max(0,swing)*10*locomotion,0,0);
+    this.turn('rightForearm',-locomotion*(14+running*34)-Math.max(0,-swing)*10*locomotion,0,0);
+    this.turn('leftHand',-running*locomotion*5,0,0);
+    this.turn('rightHand',-running*locomotion*5,0,0);
+    for (const side of ['left','right'] as const) {
+      const sign = side === 'left' ? -1 : 1;
+      const cycle = ((phase/(Math.PI*2)+(side === 'left' ? 0 : 0.5))%1+1)%1;
+      const stance = 0.60,stride = 0.22+running*0.13;
+      let forward: number,lift = 0;
+      if (cycle < stance) forward = stride*(1-2*cycle/stance);
+      else {
+        const t = (cycle-stance)/(1-stance);
+        forward = stride*(-1+2*t*t*(3-2*t));
+        lift = Math.sin(t*Math.PI)*(0.11+running*0.11);
       }
+      const target = new Vec3(sign*(0.35-locomotion*0.08),0.14+lift*locomotion,
+        0.035+forward*locomotion);
+      this.solveLeg(side,target);
     }
-    for (const [id] of REST) this.bones[id].transform.data[13] += 0.035-lowest;
   }
 
   private turn(id: BoneId,x: number,y: number,z: number): void {
-    this.rotation.setFromEulerAngles(x,y,z);
-    this.bones[id].entity.setLocalRotation(this.rotation);
+    this.bones[id].entity.setLocalEulerAngles(x,y,z);
   }
 
-  deform(x: number,y: number,z: number,weights: Weights,out: Vec3,scratch: Vec3): void {
-    out.set(0,0,0);
-    for (const id in weights) {
-      const weight = weights[id as BoneId]!;
-      scratch.set(x,y,z);
-      this.bones[id as BoneId].transform.transformPoint(scratch,scratch);
-      out.x += scratch.x*weight;
-      out.y += scratch.y*weight;
-      out.z += scratch.z*weight;
-    }
+  private align(bone: Entity,child: Entity,target: Vec3): void {
+    const origin = bone.getPosition();
+    const from = child.getPosition().clone().sub(origin).normalize();
+    const to = target.clone().sub(origin).normalize();
+    const dot = Math.max(-1,Math.min(1,from.dot(to)));
+    const axis = new Vec3().cross(from,to);
+    const delta = new Quat();
+    if (dot < -0.9999) {
+      axis.cross(from,Math.abs(from.x) < 0.8 ? Vec3.RIGHT : Vec3.UP).normalize();
+      delta.setFromAxisAngle(axis,180);
+    } else delta.set(axis.x,axis.y,axis.z,1+dot).normalize();
+    bone.setRotation(new Quat().mul2(delta,bone.getRotation()));
+  }
+
+  private solveLeg(side: 'left' | 'right',localTarget: Vec3): void {
+    const thigh = this.bones[`${side}Thigh`].entity;
+    const shin = this.bones[`${side}Shin`].entity;
+    const foot = this.bones[`${side}Foot`].entity;
+    const hip = thigh.getPosition().clone();
+    const upper = this.bones[`${side}Shin`].rest.length();
+    const lower = this.bones[`${side}Foot`].rest.length();
+    const target = this.actor.getWorldTransform().transformPoint(localTarget,new Vec3());
+    const direction = target.clone().sub(hip);
+    const distance = Math.max(0.05,Math.min(upper+lower-0.002,direction.length()));
+    direction.normalize();
+    target.copy(hip).add(direction.clone().mulScalar(distance));
+    const pole = this.actor.getWorldTransform().transformVector(new Vec3(0,0,1),new Vec3());
+    pole.sub(direction.clone().mulScalar(pole.dot(direction))).normalize();
+    const along = (upper*upper-lower*lower+distance*distance)/(2*distance);
+    const height = Math.sqrt(Math.max(0,upper*upper-along*along));
+    const knee = hip.clone().add(direction.clone().mulScalar(along)).add(pole.mulScalar(height));
+    this.align(thigh,shin,knee);
+    this.align(shin,foot,target);
+    // Ankle orientation is independent of knee flexion, so the sole can stay level on the floor.
+    foot.setRotation(this.actor.getRotation());
   }
 }

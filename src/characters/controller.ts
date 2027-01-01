@@ -74,21 +74,25 @@ export class FighterController extends EventTarget {
       // Keep resting fighters distinct; only the selected fighter translates along the court.
       for (const other of this.fighters) {
         if (other === fighter) continue;
-        if (previous < other.position[0]) next = Math.min(next,other.position[0]-0.95);
-        else next = Math.max(next,other.position[0]+0.95);
+        if (previous < other.position[0]) next = Math.min(next,other.position[0]-1.20);
+        else next = Math.max(next,other.position[0]+1.20);
       }
       fighter.position[0] = next;
       const speed = dt > 0 ? Math.abs(next-previous)/dt : 0;
-      if (speed > 0.02) fighter.facing = Math.sign(next-previous);
+      if (moving) fighter.facing = direction;
+      else if (speed > 0.02) fighter.facing = Math.sign(next-previous);
+      const targetHeading = moving || speed > 0.05 ? fighter.facing*90 : 0;
+      fighter.heading += (targetHeading-fighter.heading)*ease;
+      fighter.root.setPosition(...fighter.position);
+      fighter.root.setEulerAngles(0,fighter.heading,0);
       const targetBlend = Math.min(1,speed/1.2);
       fighter.blend += (targetBlend-fighter.blend)*ease;
       fighter.runBlend += ((running && moving ? 1 : 0)-fighter.runBlend)*ease;
-      // Distance-driven phase prevents a running-in-place cycle at the court bounds.
-      fighter.gait += speed*dt*(running ? 5.3 : 7.1);
+      // Match the stance foot's backward travel to the distance covered by the actor.
+      const stride = 0.22+fighter.runBlend*0.13;
+      fighter.gait += speed*dt*(Math.PI*0.60/stride);
       fighter.rig.pose(this.time+index*0.8,fighter.gait,fighter.blend,
         fighter.facing,fighter.runBlend,!this.idleEnabled);
-      fighter.model.update(fighter.rig);
-      fighter.root.setPosition(...fighter.position);
       fighter.marker.setPosition(next,fighter.position[1]+0.001,fighter.position[2]);
       fighter.shadow.setPosition(next,fighter.position[1]-0.01,fighter.position[2]);
     });
