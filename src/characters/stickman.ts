@@ -1,5 +1,5 @@
-import { AppBase, CULLFACE_FRONT, Entity, StandardMaterial } from 'playcanvas';
-import { material, ring, segment, solid, type Point, type Shape } from '../world/geometry';
+import { AppBase, CULLFACE_FRONT, Entity } from 'playcanvas';
+import { material, meshEntity, ring, segment, solid, type Point, type Shape } from '../world/geometry';
 import { FLOOR_Y } from '../world/arena';
 
 export const FIGHTER_DEFINITIONS = [
@@ -40,7 +40,7 @@ export function createFighters(app: AppBase): Fighter[] {
       outline.render!.castShadows = false;
       stroke.render!.receiveShadows = false;
     }
-    // Named joints form a reusable hierarchy; this first scene intentionally stays still.
+    // Named parts remain under one root; this first scene intentionally stays still.
     const hip: Point = [0,1.15,0];
     const chest: Point = [0,1.88,0];
     const neck: Point = [0,2.10,0];
@@ -48,7 +48,28 @@ export function createFighters(app: AppBase): Fighter[] {
     bone('Neck',chest,neck,0.075);
     joint('Hip',hip,0.085);
     const lean = (index%2 === 0 ? -1 : 1)*0.035;
-    outlined('Head','sphere',[lean,2.35,0],[0.56,0.59,0.52]);
+    // A hollow circular head preserves the minimal stick-figure silhouette in depth.
+    for (const isOutline of [true,false]) {
+      const positions: number[] = [];
+      const indices: number[] = [];
+      const tube = isOutline ? 0.081 : 0.069;
+      const around = 40, cross = 10;
+      for (let i = 0; i <= around; i++) {
+        const a = i/around*Math.PI*2;
+        for (let j = 0; j <= cross; j++) {
+          const b = j/cross*Math.PI*2;
+          const radius = 0.255+tube*Math.cos(b);
+          positions.push(lean+radius*Math.cos(a),2.35+radius*Math.sin(a),tube*Math.sin(b));
+          if (i < around && j < cross) {
+            const n = i*(cross+1)+j;
+            indices.push(n,n+cross+1,n+1,n+1,n+cross+1,n+cross+2);
+          }
+        }
+      }
+      const head = meshEntity(app,root,isOutline ? 'Head outline' : 'Head',
+        positions,indices,isOutline ? ink : body);
+      head.render!.castShadows = !isOutline;
+    }
     for (const side of [-1,1]) {
       const shoulder: Point = [side*0.17,1.9,0];
       const elbow: Point = [side*0.41,1.5,-0.005];

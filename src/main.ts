@@ -1,22 +1,23 @@
-import { Color, Entity } from 'playcanvas';
+import './style.css';
 import { createRuntime } from './runtime';
 import { createArena } from './world/arena';
 import { createScenery } from './world/scenery';
 import { createFighters } from './characters/stickman';
+import { CourtCamera } from './camera';
+import { createInterface } from './interface';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 createRuntime(canvas).then((app) => {
-  const camera = new Entity('Camera');
-  camera.addComponent('camera', { clearColor: new Color(0.84, 0.88, 0.84) });
-  camera.setPosition(18, 15, 24);
-  camera.lookAt(0, 0, 0);
-  app.root.addChild(camera);
   createArena(app);
   createScenery(app);
-  createFighters(app);
+  const fighters = createFighters(app);
+  const camera = new CourtCamera(app,canvas);
+  createInterface(camera,fighters);
   app.start();
   document.querySelector('#loading')?.remove();
 }).catch(() => {
-  document.querySelector('#loading')!.textContent =
-    'The scene could not start. Please use a browser with WebGL 2 enabled.';
+  document.querySelector('#interface')?.remove();
+  const loading = document.querySelector('#loading');
+  if (loading) loading.textContent =
+    'The scene could not start. Please use a current browser with WebGL 2 and hardware acceleration enabled. This early scene has not yet been device-tested.';
 });
