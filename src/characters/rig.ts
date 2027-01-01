@@ -43,15 +43,18 @@ export class StickRig {
     this.root.setLocalEulerAngles(0,0,-direction*locomotion*(2+running*3));
     this.turn('hips',0,0,-swing*1.2*locomotion);
     this.turn('torso',0,swing*2*locomotion,breath*0.45);
+    this.bones.torso.entity.setLocalScale(1,1+breath*0.006,1);
     this.turn('head',0,0,-breath*0.4);
-    // The stride sweeps through depth, keeping the full silhouette legible from the court camera.
-    const stride = locomotion*(23+running*15);
-    this.turn('leftThigh',swing*stride,0,swing*direction*locomotion*8);
-    this.turn('rightThigh',-swing*stride,0,-swing*direction*locomotion*8);
-    this.turn('leftShin',Math.max(0,-swing)*(27+running*22)*locomotion,0,0);
-    this.turn('rightShin',Math.max(0,swing)*(27+running*22)*locomotion,0,0);
-    this.turn('leftArm',-swing*stride*0.85,0,-breath*0.7-swing*direction*locomotion*6);
-    this.turn('rightArm',swing*stride*0.85,0,breath*0.7+swing*direction*locomotion*6);
+    // Lateral strides match the fighting plane, with a small depth swing for readable overlap.
+    const stride = locomotion*(20+running*14);
+    this.turn('leftThigh',swing*stride*0.32,0,-swing*direction*stride);
+    this.turn('rightThigh',-swing*stride*0.32,0,swing*direction*stride);
+    this.turn('leftShin',Math.max(0,-swing)*12*locomotion,0,
+      Math.max(0,-swing)*direction*(25+running*18)*locomotion);
+    this.turn('rightShin',Math.max(0,swing)*12*locomotion,0,
+      Math.max(0,swing)*direction*(25+running*18)*locomotion);
+    this.turn('leftArm',-swing*stride*0.4,0,-breath*0.7+swing*direction*stride*0.7);
+    this.turn('rightArm',swing*stride*0.4,0,breath*0.7-swing*direction*stride*0.7);
     this.turn('leftHand',-locomotion*(12+running*18),0,breath*0.5);
     this.turn('rightHand',-locomotion*(12+running*18),0,-breath*0.5);
     this.inverseRoot.copy(this.root.parent!.getWorldTransform()).invert();
@@ -60,6 +63,17 @@ export class StickRig {
       this.relative.mul2(this.inverseRoot,bone.entity.getWorldTransform());
       bone.transform.mul2(this.relative,bone.inverseBind);
     }
+    // Keep the support foot above the stone instead of letting the stride sink into it.
+    const foot = new Vec3();
+    let lowest = Infinity;
+    for (const side of [-1,1]) {
+      for (const x of [0.30,0.47]) {
+        this.bones[side < 0 ? 'leftShin' : 'rightShin'].transform.transformPoint(
+          new Vec3(side*x,0.055,0),foot);
+        lowest = Math.min(lowest,foot.y);
+      }
+    }
+    for (const [id] of REST) this.bones[id].transform.data[13] += 0.035-lowest;
   }
 
   private turn(id: BoneId,x: number,y: number,z: number): void {
