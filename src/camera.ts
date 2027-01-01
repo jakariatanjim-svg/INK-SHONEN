@@ -7,6 +7,7 @@ export class CourtCamera {
   private pitch = 0.49;
   private zoom = 1;
   private close = false;
+  private tracked: Point | null = null;
   private focus = new Vec3(0,0.8,0);
   private destination = this.focus.clone();
   private pointers = new Map<number,{x: number;y: number}>();
@@ -58,6 +59,7 @@ export class CourtCamera {
       this.zoomBy(Math.exp(Math.max(-100,Math.min(100,event.deltaY))*0.002));
     },{ passive: false });
     canvas.addEventListener('keydown',(event) => {
+      if (event.key.startsWith('Arrow') && !event.altKey) return;
       if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','+','-'].includes(event.key)) return;
       event.preventDefault();
       if (event.key === 'Home') return this.overview();
@@ -71,6 +73,10 @@ export class CourtCamera {
     window.addEventListener('resize',() => this.refresh());
     window.visualViewport?.addEventListener('resize',() => this.refresh());
     app.on('update',(dt: number) => {
+      if (this.tracked && Math.abs(this.destination.x-this.tracked[0]) > 0.001) {
+        this.destination.set(this.tracked[0],1.35,this.tracked[2]);
+        this.settling = true;
+      }
       if (!this.settling) return;
       this.focus.lerp(this.focus,this.destination,this.reducedMotion ? 1 : 1-Math.exp(-dt*10));
       this.settling = this.focus.distance(this.destination) > 0.002;
@@ -103,6 +109,7 @@ export class CourtCamera {
   }
 
   inspect(position: Point): void {
+    this.tracked = position;
     this.close = true;
     this.zoom = 1;
     this.destination.set(position[0],1.35,position[2]);
@@ -111,6 +118,7 @@ export class CourtCamera {
   }
 
   overview(): void {
+    this.tracked = null;
     this.close = false;
     this.zoom = 1;
     this.yaw = 0.32;

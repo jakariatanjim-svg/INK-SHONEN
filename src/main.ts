@@ -1,8 +1,10 @@
 import './style.css';
+import './controls.css';
 import { createRuntime } from './runtime';
 import { createArena } from './world/arena';
 import { createScenery } from './world/scenery';
 import { createFighters } from './characters/stickman';
+import { FighterController } from './characters/controller';
 import { CourtCamera } from './camera';
 import { createInterface } from './interface';
 
@@ -11,8 +13,9 @@ createRuntime(canvas).then((app) => {
   createArena(app);
   createScenery(app);
   const fighters = createFighters(app);
+  const controller = new FighterController(app,fighters);
   const camera = new CourtCamera(app,canvas);
-  createInterface(camera,fighters);
+  createInterface(camera,controller);
   app.start();
   document.querySelector('#loading')?.remove();
 }).catch(() => {
