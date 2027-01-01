@@ -13,7 +13,6 @@ export function material(name: string, hex: string, unlit = false): StandardMate
   result.specular.set(0.025, 0.025, 0.025);
   result.gloss = 0.05;
   result.useLighting = !unlit;
-  if (unlit) result.emissive.copy(result.diffuse);
   result.update();
   return result;
 }

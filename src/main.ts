@@ -2,6 +2,7 @@ import { Color, Entity } from 'playcanvas';
 import { createRuntime } from './runtime';
 import { createArena } from './world/arena';
 import { createScenery } from './world/scenery';
+import { createFighters } from './characters/stickman';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 createRuntime(canvas).then((app) => {
@@ -12,6 +13,7 @@ createRuntime(canvas).then((app) => {
   app.root.addChild(camera);
   createArena(app);
   createScenery(app);
+  createFighters(app);
   app.start();
   document.querySelector('#loading')?.remove();
 }).catch(() => {
