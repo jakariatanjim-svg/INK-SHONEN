@@ -48,7 +48,8 @@ export class RunMotionLayer {
     const activity=clamp(speed/1.2,0,1);
     const driving=this.acceleration*this.forward.x;
     const lateral=this.acceleration*this.right.x;
-    const steady=(.9+4.6*running)*activity;
+    const travelSign=velocity*this.forward.x<-.02?-1:1;
+    const steady=(.9+4.6*running)*activity*travelSign;
     const driveLean=clamp(driving*.36,-7.5,7.5);
     this.forwardLean.step(clamp(steady+driveLean,-7.5,12),step);
     this.sideLean.step(clamp(-lateral*.22,-5,5)*(.35+.65*running),step,15);

@@ -29,6 +29,9 @@ export async function createFighters(app: AppBase): Promise<Fighter[]> {
     app.root.addChild(root);
     const position: Point=[definition.x,FLOOR_Y+0.006,0.7];
     root.setPosition(...position);
+    const facing=definition.x<=0?1:-1;
+    const heading=facing*90;
+    root.setEulerAngles(0,heading,0);
     const model=new MasterFighter(app,root,assets,definition.hex);
     const rig=model.rig;
     rig.pose(index*0.8,index*1.3,0,1,0,false);
@@ -42,7 +45,7 @@ export async function createFighters(app: AppBase): Promise<Fighter[]> {
     marker.enabled=index===0;
     return {
       id:definition.id,root,marker,shadow,position,rig,model,
-      velocity:0,gait:index*1.3,blend:0,runBlend:0,facing:1,heading:0,
+      velocity:0,gait:index*1.3,blend:0,runBlend:0,facing,heading,
     };
   });
 }

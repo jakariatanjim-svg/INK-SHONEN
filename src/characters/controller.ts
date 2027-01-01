@@ -66,7 +66,8 @@ export class FighterController extends EventTarget {
     const ease = 1-Math.exp(-dt*12);
     this.fighters.forEach((fighter,index) => {
       const moving = fighter === this.selected && direction !== 0;
-      const targetVelocity = moving ? direction*(running ? 3.4 : 1.6) : 0;
+      const walkSpeed=direction===fighter.facing?1.6:1.25;
+      const targetVelocity = moving ? direction*(running ? 3.4 : walkSpeed) : 0;
       const reversing=moving&&fighter.velocity*direction<-.015;
       const velocityEase=1-Math.exp(-dt*(reversing?25:16));
       fighter.velocity += (targetVelocity-fighter.velocity)*velocityEase;
@@ -81,12 +82,13 @@ export class FighterController extends EventTarget {
       }
       fighter.position[0] = next;
       const speed = dt > 0 ? Math.abs(next-previous)/dt : 0;
-      // Do not turn the torso against residual travel during a reversal.
-      if (speed>.12) fighter.facing=Math.sign(next-previous);
-      else if (moving) fighter.facing=direction;
+      // Walking preserves facing, including backsteps. Only sprint changes facing;
+      // wait until residual momentum is travelling in the requested direction.
+      if (moving&&running&&speed>.08&&Math.sign(next-previous)===direction) fighter.facing=direction;
       const targetHeading = moving || speed > 0.05 ? fighter.facing*90 : fighter.heading;
       const headingDelta=((targetHeading-fighter.heading+540)%360)-180;
-      fighter.heading+=headingDelta*(1-Math.exp(-dt*24));
+      const turnLimit=dt*540;
+      fighter.heading+=Math.max(-turnLimit,Math.min(turnLimit,headingDelta));
       fighter.root.setPosition(...fighter.position);
       fighter.root.setEulerAngles(0,fighter.heading,0);
       const targetBlend = Math.min(1,speed/1.2);
@@ -96,7 +98,8 @@ export class FighterController extends EventTarget {
       const cycleDistance=fighter.rig.distancePerCycle(fighter.runBlend,speed);
       fighter.gait += Math.abs(next-previous)/cycleDistance*(Math.PI*2);
       fighter.rig.pose(this.time+index*0.8,fighter.gait,fighter.blend,
-        fighter.facing,fighter.runBlend,!this.idleEnabled,dt,dt>0?(next-previous)/dt:0);
+        ((next-previous)*Math.sin(fighter.heading*Math.PI/180)<0?-1:1),
+        fighter.runBlend,!this.idleEnabled,dt,dt>0?(next-previous)/dt:0);
       fighter.model.update(dt);
       fighter.marker.setPosition(next,fighter.position[1]+0.001,fighter.position[2]);
       fighter.shadow.setPosition(next,fighter.position[1]-0.01,fighter.position[2]);

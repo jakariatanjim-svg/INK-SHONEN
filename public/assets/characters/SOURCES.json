@@ -64,9 +64,11 @@
   "grounding": {
     "calibration": "foot-contacts.json, extracted from the complete shipped SuperHero_Male mesh and its original skin/inverse binds",
     "supportSamples": "36 weighted surface samples per foot, spanning heel, outer sole, ball and toe",
-    "implementation": "Project-authored native PlayCanvas foot-contact solver: world-space stance anchors, interruptible per-foot support, immediate trailing-foot starts, reach/yaw-based support release, time-bounded corrective recovery, alternating half-cycle resynchronisation, speed-matched sprint stride warping, two-segment leg IK, weighted sole clearance and reachable pelvis placement.",
+    "implementation": "Project-authored native PlayCanvas foot-contact solver: one shared alternating step scheduler, independently tracked facing and travel, world-space stance anchors, bounded corrective recovery, reach/yaw-based support release, speed-matched sprint stride warping, hinge-aligned leg IK, weighted sole clearance and reachable pelvis placement.",
     "ground": "Paving top at 0.060 world units, independently of decorative selection/inlay height",
     "limitations": "Flat-court kinematic support, not a dynamic rigid-body, ragdoll, stair or moving-platform system. Runtime appearance awaits owner preview review.",
-    "strideWarping": "Actual post-contact speed changes cycle distance and anatomical-limited landing reach together; model scale is unchanged. Existing Shift/Run input uses this layer. No sprint-generation service or new animation dependency."
+    "strideWarping": "Actual post-contact speed changes cycle distance and anatomical-limited landing reach together; model scale is unchanged. Existing Shift/Run input uses this layer. No sprint-generation service or new animation dependency.",
+    "jointLimits": "Bind-relative swing/twist bounds for hips, shoulders, spine, neck, head, wrists and ankles; single-direction knee/elbow flexion; knee reach bounded to 3\u2013145 degrees; cached anatomical knee poles and thigh twist alignment before calf IK. Approximate animation constraints, not a medical or full-body dynamics model.",
+    "walking": "Walking preserves facing and reverses its continuous clip clock for backpedalling. Sprint alone changes facing toward travel, with bounded turn speed. Walking steps cannot independently launch together; jogging permits only a brief late-swing flight overlap."
   }
 }

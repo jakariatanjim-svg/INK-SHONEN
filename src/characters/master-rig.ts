@@ -19,6 +19,8 @@ export class MasterRig {
   private ground: FootContactSolver;
   private runLayer: RunMotionLayer;
   private limits: HumanJointLimits;
+  private walkPhase=0;
+  private previousPhase: number | null=null;
 
   constructor(readonly root: Entity, private motion: MasterMotion,contacts: FootContactData,floorY: number) {
     for (const name of motion.names) {
@@ -50,18 +52,21 @@ export class MasterRig {
   distancePerCycle(running: number,speed=3): number { return this.ground.distancePerCycle(running,speed); }
 
   // Translation is owned once by the controller; support solves follow the blended authored pose.
-  pose(time: number, phase: number, locomotion: number, _direction: number, running: number, reduced: boolean,dt=1/60,velocity=0): void {
+  pose(time: number, phase: number, locomotion: number, direction: number, running: number, reduced: boolean,dt=1/60,velocity=0): void {
     this.ground.restoreVisualRoot();
     const idle = this.motion.clips.Idle_Loop;
     const walk = this.motion.clips.Walk_Loop;
     const run = this.motion.clips.Jog_Fwd_Loop;
     const movement = Math.max(0, Math.min(1, locomotion));
     const runningMix = Math.max(0, Math.min(1, running));
+    if (this.previousPhase===null) this.walkPhase=phase;
+    else this.walkPhase+=Math.max(0,phase-this.previousPhase)*(direction<0?-1:1);
+    this.previousPhase=phase;
     this.runLayer.advance(dt,velocity,runningMix,movement,phase,this.ground.distancePerCycle(runningMix,Math.abs(velocity)));
     this.motion.names.forEach((name, i) => {
       this.sample(idle, reduced ? 0 : time / idle.duration, i, this.idle);
       const cycle=phase/(Math.PI*2)-this.runLayer.phaseLag(name);
-      this.sample(walk,cycle,i,this.walk);
+      this.sample(walk,this.walkPhase/(Math.PI*2)-this.runLayer.phaseLag(name),i,this.walk);
       this.sample(run,cycle,i,this.run);
       this.movement.slerp(this.walk, this.run, runningMix);
       this.result.slerp(this.idle, this.movement, movement);
