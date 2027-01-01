@@ -1,0 +1,97 @@
+import { AppBase } from 'playcanvas';
+import { selectFighter, type Fighter, type FighterId } from './stickman';
+
+export class FighterController extends EventTarget {
+  selected: Fighter;
+  private keys = new Set<string>();
+  private touch = new Set<string>();
+  private time = 0;
+  private motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  idleEnabled = !this.motion.matches;
+
+  constructor(private app: AppBase,readonly fighters: Fighter[]) {
+    super();
+    this.selected = fighters[0];
+    const moveKeys = ['KeyA','KeyD','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
+    window.addEventListener('keydown',(event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.matches('input,textarea,select') || target.isContentEditable)) return;
+      if (moveKeys.includes(event.code)) {
+        event.preventDefault();
+        this.keys.add(event.code);
+      }
+    });
+    window.addEventListener('keyup',(event) => this.keys.delete(event.code));
+    window.addEventListener('blur',() => this.clearInput());
+    document.addEventListener('visibilitychange',() => {
+      if (document.hidden) this.clearInput();
+    });
+    this.motion.addEventListener('change',(event) => {
+      this.idleEnabled = !event.matches;
+      this.dispatchEvent(new Event('idlechange'));
+    });
+    app.on('update',(elapsed: number) => this.update(Math.min(0.05,Math.max(0,elapsed))));
+  }
+
+  select(id: FighterId): Fighter {
+    this.clearInput();
+    this.selected = selectFighter(this.fighters,id);
+    this.dispatchEvent(new Event('selectionchange'));
+    return this.selected;
+  }
+
+  setTouch(action: 'left' | 'right' | 'run',pressed: boolean): void {
+    if (pressed) this.touch.add(action);
+    else this.touch.delete(action);
+  }
+
+  toggleIdle(): void {
+    this.idleEnabled = !this.idleEnabled;
+    this.dispatchEvent(new Event('idlechange'));
+  }
+
+  private clearInput(): void {
+    this.keys.clear();
+    this.touch.clear();
+  }
+
+  private update(dt: number): void {
+    if (document.hidden) return;
+    this.time += dt;
+    const left = this.keys.has('KeyA') || this.keys.has('ArrowLeft') || this.touch.has('left');
+    const right = this.keys.has('KeyD') || this.keys.has('ArrowRight') || this.touch.has('right');
+    const running = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touch.has('run');
+    const direction = Number(right)-Number(left);
+    const ease = 1-Math.exp(-dt*12);
+    this.fighters.forEach((fighter,index) => {
+      const moving = fighter === this.selected && direction !== 0;
+      const targetVelocity = moving ? direction*(running ? 3.4 : 1.6) : 0;
+      fighter.velocity += (targetVelocity-fighter.velocity)*ease;
+      if (Math.abs(fighter.velocity) < 0.006) fighter.velocity = 0;
+      const previous = fighter.position[0];
+      let next = Math.max(-8.25,Math.min(8.25,previous+fighter.velocity*dt));
+      // Keep resting fighters distinct; only the selected fighter translates along the court.
+      for (const other of this.fighters) {
+        if (other === fighter) continue;
+        if (previous < other.position[0]) next = Math.min(next,other.position[0]-0.95);
+        else next = Math.max(next,other.position[0]+0.95);
+      }
+      fighter.position[0] = next;
+      const speed = dt > 0 ? Math.abs(next-previous)/dt : 0;
+      if (speed > 0.02) fighter.facing = Math.sign(next-previous);
+      const targetBlend = Math.min(1,speed/1.2);
+      fighter.blend += (targetBlend-fighter.blend)*ease;
+      fighter.runBlend += ((running && moving ? 1 : 0)-fighter.runBlend)*ease;
+      // Distance-driven phase prevents a running-in-place cycle at the court bounds.
+      fighter.gait += speed*dt*(running ? 5.3 : 7.1);
+      fighter.rig.pose(this.time+index*0.8,fighter.gait,fighter.blend,
+        fighter.facing,fighter.runBlend,!this.idleEnabled);
+      fighter.model.update(fighter.rig);
+      fighter.root.setPosition(...fighter.position);
+      fighter.marker.setPosition(next,fighter.position[1]+0.001,fighter.position[2]);
+      fighter.shadow.setPosition(next,fighter.position[1]-0.01,fighter.position[2]);
+    });
+    this.app.renderNextFrame = true;
+  }
+}
