@@ -1,13 +1,15 @@
 import { Color, Entity } from 'playcanvas';
 import { createRuntime } from './runtime';
+import { createArena } from './world/arena';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 createRuntime(canvas).then((app) => {
   const camera = new Entity('Camera');
   camera.addComponent('camera', { clearColor: new Color(0.84, 0.88, 0.84) });
-  camera.setPosition(0, 3, 8);
+  camera.setPosition(18, 15, 24);
   camera.lookAt(0, 0, 0);
   app.root.addChild(camera);
+  createArena(app);
   app.start();
   document.querySelector('#loading')?.remove();
 }).catch(() => {
