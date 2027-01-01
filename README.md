@@ -6,38 +6,40 @@
 
 **An anime-inspired stickman fighting project, beginning with a quiet training ground.**
 
-![Stage: Scene Foundation](https://img.shields.io/badge/STAGE-SCENE_FOUNDATION-526F57?style=for-the-badge)
+![Stage: Movement Study](https://img.shields.io/badge/STAGE-MOVEMENT_STUDY-526F57?style=for-the-badge)
 ![Platform: Browser](https://img.shields.io/badge/PLATFORM-PC_%2B_MOBILE_BROWSER-516E88?style=for-the-badge)
 ![Combat: Planned](https://img.shields.io/badge/COMBAT-PLANNED-B15D50?style=for-the-badge)
 
-*Four colors. One court. Before the first strike.*
+*Five silhouettes. One court. Before the first strike.*
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **This is an early static scene, not a playable fighting game.** The first implementation adds an arena, four standing stickmen and camera inspection controls. It has **not been built, run or device-tested yet**. No public demo, verified browser build or gameplay download is available.
+> **This is an early movement study, not a complete fighting game.** Five selectable fighters now have solid silhouettes, resting animation and left/right walking and running controls. The updated models and movement have **not yet been browser- or device-tested**. No public demo, verified production build or gameplay download is available.
 
 ## 🖋️ The first training ground
 
 The starting scene is a stone practice court set in a stylized mountain garden. Its raised platform, tiled floor, entrance steps, timber gateway and surrounding trees give the stage real depth while keeping the figures simple and readable.
 
-Four original, color-coded stickmen stand on the court:
+Five original, color-coded fighters share the court:
 
-| Green | Yellow | Blue | Red |
-| :---: | :---: | :---: | :---: |
-| 🟢 | 🟡 | 🔵 | 🔴 |
+| Green | Yellow | Blue | Red | Black |
+| :---: | :---: | :---: | :---: | :---: |
+| 🟢 | 🟡 | 🔵 | 🔴 | ⚫ |
 
-Each figure uses thin limbs and a hollow circular head. **There is no orange character.** The environment and figures are created procedurally; no downloaded character models or animation assets are included.
+Each figure has a filled round head, narrow ivory eyes and a continuous dark silhouette with a colored edge. Black uses a pale edge to remain readable against the scenery. The shallow body volume gives the figures depth without exposed cylinder joints or hollow ring heads. **There is no orange character.** The environment, models and animation are created procedurally; no downloaded character or animation assets are included.
 
-### Included in the initial implementation
+### Included in the current implementation
 
 - A depth-bearing training court with stonework, rails, a gateway and mountain scenery.
-- Four stationary, colored stickmen with simple silhouettes.
-- A constrained, orthographic inspection camera: court overview, individual close-ups, rotation and zoom.
+- Five selectable silhouette fighters with connected, smoothly deforming bodies.
+- Subtle resting motion and blended walk/run cycles linked to movement speed.
+- Left/right movement within the court, with spacing around the other fighters.
+- A constrained, orthographic camera: court overview, rotation, zoom and close-ups that follow the selected fighter.
 - An English interface arranged for desktop and mobile screens, including keyboard-accessible controls.
-- A reduced-motion camera preference and rendering requested when the view changes rather than continuous scene rendering.
+- Reduced-motion support for the camera and optional resting motion; **Idle: on/off** also lets you change resting animation manually. Movement animation remains available while moving.
 
 These describe the source implementation, **not verified behavior or performance**. Browser compatibility, loading size, frame rate and visual quality have not been measured.
 
@@ -47,15 +49,20 @@ These describe the source implementation, **not verified behavior or performance
 
 When a public scene is available, it will open in the browser without a game installation. A current browser with **WebGL 2, hardware acceleration and JavaScript** will be required. Exact supported devices and minimum specifications are not established.
 
-| Inspect the scene | Intended control |
+| Explore the court | Control |
 | :--- | :--- |
 | Look around | Drag the court with a mouse or one finger. |
 | Zoom | Mouse wheel, two-finger pinch, or the **+ / −** buttons. |
-| Inspect a figure | Select its color in the bottom row. |
+| Select and inspect a fighter | Select its color in the bottom row. |
+| Walk left/right | **A / D**, **← / →**, or hold the on-screen arrow buttons. |
+| Run | Hold **Shift** while moving, or hold **Run** together with an on-screen arrow. |
+| Toggle resting motion | Select **Idle: on/off**. |
 | Return to the whole court | Select **Court view**. |
-| Keyboard camera | Focus the scene; use arrow keys, **+ / −**, and **Home**. |
+| Keyboard camera | Focus the scene; use **Alt + arrow keys**, **+ / −**, and **Home**. |
 
-**These controls move the camera, not the fighters.** No movement, attacks, idle animation, character outfits or abilities are implemented.
+Only the selected fighter moves; the others remain in their resting poses. Walking stays on a shared left/right plane, rather than free-roaming around the arena. Releasing movement eases back into the resting pose.
+
+**No attacks, combat hit detection, jumping, weapons, character outfits or abilities are implemented.** The colored edge is a visual identity treatment, not an active power.
 
 ## ⚔️ Where it is heading
 
@@ -63,8 +70,8 @@ INK SHONEN aims to capture the expressive movement and impact of stickman fight 
 
 | Future work | Creative goal |
 | :--- | :--- |
-| **Animation** | Authored poses, readable anticipation, fast exchanges and convincing impacts. |
-| **Movement & combat** | Responsive approaches, evasions, strikes and aerial interactions. |
+| **Combat animation** | Authored action poses, readable anticipation, fast exchanges and convincing impacts. |
+| **Expanded movement & combat** | Evasions, strikes, aerial interactions and responsive combat timing. |
 | **Distinct fighters** | Character outfits, individual fighting styles and ability sets. |
 | **Effects** | Carefully timed energy, trails and dramatic finishing moments. |
 
