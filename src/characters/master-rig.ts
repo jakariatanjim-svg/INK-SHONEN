@@ -1,6 +1,7 @@
 import { Entity, Quat } from 'playcanvas';
 import { FootContactSolver, type FootContactData } from './foot-contact';
 import { RunMotionLayer } from './run-motion';
+import { HumanJointLimits } from './joint-limits';
 
 export type MotionClip = { duration: number; frames: number[][] };
 export type MasterMotion = { fps: number; names: string[]; clips: Record<string, MotionClip> };
@@ -17,6 +18,7 @@ export class MasterRig {
   private movement = new Quat();
   private ground: FootContactSolver;
   private runLayer: RunMotionLayer;
+  private limits: HumanJointLimits;
 
   constructor(readonly root: Entity, private motion: MasterMotion,contacts: FootContactData,floorY: number) {
     for (const name of motion.names) {
@@ -24,7 +26,8 @@ export class MasterRig {
       if (!entity) throw new Error(`Master skeleton is missing ${name}`);
       this.bones.set(name, entity);
     }
-    this.ground=new FootContactSolver(root,(name)=>this.bone(name),contacts,floorY);
+    this.limits=new HumanJointLimits(root,(name)=>this.bone(name));
+    this.ground=new FootContactSolver(root,(name)=>this.bone(name),contacts,floorY,this.limits);
     this.runLayer=new RunMotionLayer(root,(name)=>this.bone(name));
   }
 
@@ -65,6 +68,7 @@ export class MasterRig {
       this.bone(name).setLocalRotation(this.result);
     });
     this.runLayer.apply();
+    this.limits.apply();
     this.ground.update(dt,phase,locomotion,running,velocity);
   }
 }
