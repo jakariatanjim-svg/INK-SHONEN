@@ -1,7 +1,8 @@
 import {
   AppBase, AppOptions, CameraComponentSystem, Color, createGraphicsDevice,
   DEVICETYPE_WEBGL2, FILLMODE_FILL_WINDOW, LightComponentSystem,
-  RenderComponentSystem, RESOLUTION_AUTO,
+  RenderComponentSystem, RESOLUTION_AUTO, ContainerHandler, TextureHandler,
+  RenderHandler, MaterialHandler,
 } from 'playcanvas';
 
 export async function createRuntime(canvas: HTMLCanvasElement): Promise<AppBase> {
@@ -18,6 +19,7 @@ export async function createRuntime(canvas: HTMLCanvasElement): Promise<AppBase>
   options.componentSystems = [
     RenderComponentSystem, CameraComponentSystem, LightComponentSystem,
   ];
+  options.resourceHandlers = [TextureHandler, MaterialHandler, RenderHandler, ContainerHandler];
   const app = new AppBase(canvas);
   app.init(options);
   app.setCanvasFillMode(FILLMODE_FILL_WINDOW);

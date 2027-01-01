@@ -1,67 +1,68 @@
 import {
-  AppBase, BoundingBox, CULLFACE_NONE, Entity, Mesh, MeshInstance, Vec3,
+  AppBase, BoundingBox, Color, Entity, MeshInstance, Vec3, type StandardMaterial,
 } from 'playcanvas';
 import { material } from '../world/geometry';
 import { createBodyMesh } from './body-mesh';
+import { createAppearanceMeshes, type FighterFinish } from './appearance-mesh';
 import { StickRig } from './rig';
+
+function tinted(hex: string,gain: number,lift = 0): string {
+  const color = new Color().fromString(hex);
+  color.set(
+    Math.min(1,color.r*gain+lift),
+    Math.min(1,color.g*gain+lift),
+    Math.min(1,color.b*gain+lift),
+  );
+  return color.toString(false);
+}
+
+function finishes(hex: string): Record<FighterFinish,StandardMaterial> {
+  const color = new Color().fromString(hex);
+  const darkFighter = Math.max(color.r,color.g,color.b) < 0.15;
+  // Own-color cloth dominates each fighter. Neutral trim is not a glowing outline.
+  const palette: Record<FighterFinish,string> = {
+    skin: tinted(hex,0.74,darkFighter ? 0.13 : 0.12),
+    shirt: darkFighter ? '#282e35' : hex,
+    pants: tinted(hex,darkFighter ? 0.85 : 0.64,darkFighter ? 0.035 : 0.01),
+    trim: tinted(hex,0.23,darkFighter ? 0.015 : 0.025),
+    wrap: '#c9c8b6',
+    hair: '#171d25',
+    eyes: '#e6e4d3',
+    sole: '#343a3f',
+  };
+  const result = {} as Record<FighterFinish,StandardMaterial>;
+  for (const key of Object.keys(palette) as FighterFinish[]) {
+    const mat = material(`Fighter ${key}`,palette[key]);
+    mat.specular.set(0.025,0.025,0.025);
+    mat.gloss = key === 'skin' ? 0.12 : 0.04;
+    mat.update();
+    result[key] = mat;
+  }
+  return result;
+}
 
 export class RiggedBody {
   constructor(app: AppBase,parent: Entity,rig: StickRig,color: string) {
-    const bodyMaterial = material('Solid matte fighter color',color);
-    bodyMaterial.specular.set(0.035,0.035,0.035);
-    bodyMaterial.gloss = 0.12;
-    bodyMaterial.update();
-    const mesh = createBodyMesh(app.graphicsDevice,rig.createSkin(app.graphicsDevice));
-    const entity = new Entity('Continuous three-dimensional body');
-    parent.addChild(entity);
-    const instance = new MeshInstance(mesh,bodyMaterial,entity);
-    entity.addComponent('render',{
-      meshInstances: [instance],castShadows: true,receiveShadows: true,
-    });
-    instance.skinInstance = rig.bind(mesh.skin!);
-    entity.render!.customAabb = new BoundingBox(new Vec3(0,1.35,0),new Vec3(1.15,1.55,1.15));
-    this.createEyes(app,rig);
-  }
-
-  private createEyes(app: AppBase,rig: StickRig): void {
-    const positions: number[] = [],normals: number[] = [],indices: number[] = [];
-    // Small curved eye patches sit on the spherical head and follow its bone directly.
-    for (const side of [-1,1]) {
-      const corners = [[side*0.055,0.005],[side*0.205,0.095],[side*0.17,-0.015]];
-      const subdivisions = 6,rows: number[][] = [];
-      for (let i = 0; i <= subdivisions; i++) {
-        const row: number[] = [];
-        for (let j = 0; j <= subdivisions-i; j++) {
-          const a = i/subdivisions,b = j/subdivisions,c = 1-a-b;
-          const x = corners[0][0]*a+corners[1][0]*b+corners[2][0]*c;
-          const y = corners[0][1]*a+corners[1][1]*b+corners[2][1]*c;
-          const z = 0.285*Math.sqrt(Math.max(0,1-x*x/(0.30*0.30)-y*y/(0.31*0.31)));
-          row.push(positions.length/3);
-          positions.push(x,0.24+y,z+0.005);
-          const normal = new Vec3(x/(0.30*0.30),y/(0.31*0.31),z/(0.285*0.285)).normalize();
-          normals.push(normal.x,normal.y,normal.z);
-        }
-        rows.push(row);
-      }
-      for (let i = 0; i < subdivisions; i++) {
-        for (let j = 0; j < subdivisions-i; j++) {
-          indices.push(rows[i][j],rows[i+1][j],rows[i][j+1]);
-          if (j < subdivisions-i-1) indices.push(rows[i][j+1],rows[i+1][j],rows[i+1][j+1]);
-        }
+    const materials = finishes(color);
+    const skin = rig.createSkin(app.graphicsDevice);
+    const body = createBodyMesh(app.graphicsDevice,skin);
+    const parts = [
+      { name: 'Exposed athletic anatomy with under-cloth face masking',mesh: body,finish: 'skin' as const },
+      ...createAppearanceMeshes(app.graphicsDevice,skin),
+    ];
+    for (const part of parts) {
+      const entity = new Entity(part.name);
+      if ('bone' in part && part.bone) rig.bones[part.bone].entity.addChild(entity);
+      else parent.addChild(entity);
+      const instance = new MeshInstance(part.mesh,materials[part.finish],entity);
+      entity.addComponent('render',{
+        meshInstances: [instance],castShadows: true,receiveShadows: true,
+      });
+      if (part.mesh.skin) {
+        instance.skinInstance = rig.bind(part.mesh.skin);
+        // The same animated bounds apply to body and skinned clothing, not head-local parts.
+        entity.render!.customAabb = new BoundingBox(new Vec3(0,1.35,0),new Vec3(1.15,1.55,1.15));
       }
     }
-    const mesh = new Mesh(app.graphicsDevice);
-    mesh.setPositions(positions);
-    mesh.setNormals(normals);
-    mesh.setIndices(indices);
-    mesh.update();
-    const eyeMaterial = material('Ivory eyes without glow','#edf7f1',true);
-    eyeMaterial.cull = CULLFACE_NONE;
-    eyeMaterial.update();
-    const eyes = new Entity('Bone-attached eyes');
-    eyes.addComponent('render',{
-      meshInstances: [new MeshInstance(mesh,eyeMaterial)],castShadows: false,receiveShadows: false,
-    });
-    rig.bones.head.entity.addChild(eyes);
   }
 }

@@ -2,7 +2,7 @@ import {
   Mesh, SEMANTIC_BLENDINDICES, SEMANTIC_BLENDWEIGHT, TYPE_UINT8,
   type GraphicsDevice, type Skin,
 } from 'playcanvas';
-import { BONE_ORDER, bodyDistance, bodyWeights } from './anatomy';
+import { BONE_ORDER, bodyDistance, bodyWeights, exposedSkin } from './anatomy';
 
 const TETRAHEDRA = [[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
 const cache = new WeakMap<GraphicsDevice,Mesh>();
@@ -10,6 +10,15 @@ const cache = new WeakMap<GraphicsDevice,Mesh>();
 export function createBodyMesh(device: GraphicsDevice,skin: Skin): Mesh {
   const cached = cache.get(device);
   if (cached) return cached;
+  const mesh = createVolumeMesh(device,skin,bodyDistance,exposedSkin);
+  cache.set(device,mesh);
+  return mesh;
+}
+
+export function createVolumeMesh(
+  device: GraphicsDevice,skin: Skin,field: (x: number,y: number,z: number) => number,
+  includeFace?: (x: number,y: number,z: number) => boolean,
+): Mesh {
   // Sample the entire volume, not an extruded drawing. Edge vertices are shared across cells.
   const step = 0.045;
   const nx = 39,ny = 68,nz = 25;
@@ -21,7 +30,7 @@ export function createBodyMesh(device: GraphicsDevice,skin: Skin): Mesh {
   };
   for (let id = 0; id < sampleCount; id++) {
     const p = point(id);
-    values[id] = bodyDistance(...p);
+    values[id] = field(...p);
   }
   const positions: number[] = [],normals: number[] = [],triangles: number[] = [];
   const boneIndices: number[] = [],boneWeights: number[] = [];
@@ -38,9 +47,9 @@ export function createBodyMesh(device: GraphicsDevice,skin: Skin): Mesh {
     const index = positions.length/3;
     positions.push(x,y,z);
     const e = 0.001;
-    const dx = bodyDistance(x+e,y,z)-bodyDistance(x-e,y,z);
-    const dy = bodyDistance(x,y+e,z)-bodyDistance(x,y-e,z);
-    const dz = bodyDistance(x,y,z+e)-bodyDistance(x,y,z-e);
+    const dx = field(x+e,y,z)-field(x-e,y,z);
+    const dy = field(x,y+e,z)-field(x,y-e,z);
+    const dz = field(x,y,z+e)-field(x,y,z-e);
     const length = Math.hypot(dx,dy,dz) || 1;
     normals.push(dx/length,dy/length,dz/length);
     const influences = Object.entries(bodyWeights(x,y,z));
@@ -53,6 +62,11 @@ export function createBodyMesh(device: GraphicsDevice,skin: Skin): Mesh {
   };
   const face = (a: number,b: number,c: number) => {
     if (a === b || a === c || b === c) return;
+    if (includeFace && !includeFace(
+      (positions[a*3]+positions[b*3]+positions[c*3])/3,
+      (positions[a*3+1]+positions[b*3+1]+positions[c*3+1])/3,
+      (positions[a*3+2]+positions[b*3+2]+positions[c*3+2])/3,
+    )) return;
     const ax = positions[b*3]-positions[a*3];
     const ay = positions[b*3+1]-positions[a*3+1];
     const az = positions[b*3+2]-positions[a*3+2];
@@ -92,6 +106,5 @@ export function createBodyMesh(device: GraphicsDevice,skin: Skin): Mesh {
   mesh.setIndices(triangles);
   mesh.skin = skin;
   mesh.update();
-  cache.set(device,mesh);
   return mesh;
 }

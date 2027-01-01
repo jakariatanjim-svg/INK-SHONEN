@@ -2,6 +2,8 @@ import { AppBase, Entity } from 'playcanvas';
 import { BlockBatch, material, ring, solid } from './geometry';
 
 export const FLOOR_Y = 0.075;
+// Walking support is the top of the paving slabs; decorative inlays sit above it.
+export const PAVING_TOP_Y = 0.025 + 0.07 / 2;
 
 export function createArena(app: AppBase): Entity {
   const root = new Entity('The Quiet Court');

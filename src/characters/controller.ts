@@ -67,7 +67,9 @@ export class FighterController extends EventTarget {
     this.fighters.forEach((fighter,index) => {
       const moving = fighter === this.selected && direction !== 0;
       const targetVelocity = moving ? direction*(running ? 3.4 : 1.6) : 0;
-      fighter.velocity += (targetVelocity-fighter.velocity)*ease;
+      const reversing=moving&&fighter.velocity*direction<-.015;
+      const velocityEase=1-Math.exp(-dt*(reversing?25:16));
+      fighter.velocity += (targetVelocity-fighter.velocity)*velocityEase;
       if (Math.abs(fighter.velocity) < 0.006) fighter.velocity = 0;
       const previous = fighter.position[0];
       let next = Math.max(-8.25,Math.min(8.25,previous+fighter.velocity*dt));
@@ -79,20 +81,23 @@ export class FighterController extends EventTarget {
       }
       fighter.position[0] = next;
       const speed = dt > 0 ? Math.abs(next-previous)/dt : 0;
-      if (moving) fighter.facing = direction;
-      else if (speed > 0.02) fighter.facing = Math.sign(next-previous);
-      const targetHeading = moving || speed > 0.05 ? fighter.facing*90 : 0;
-      fighter.heading += (targetHeading-fighter.heading)*ease;
+      // Do not turn the torso against residual travel during a reversal.
+      if (speed>.12) fighter.facing=Math.sign(next-previous);
+      else if (moving) fighter.facing=direction;
+      const targetHeading = moving || speed > 0.05 ? fighter.facing*90 : fighter.heading;
+      const headingDelta=((targetHeading-fighter.heading+540)%360)-180;
+      fighter.heading+=headingDelta*(1-Math.exp(-dt*24));
       fighter.root.setPosition(...fighter.position);
       fighter.root.setEulerAngles(0,fighter.heading,0);
       const targetBlend = Math.min(1,speed/1.2);
       fighter.blend += (targetBlend-fighter.blend)*ease;
-      fighter.runBlend += ((running && moving ? 1 : 0)-fighter.runBlend)*ease;
-      // Match the stance foot's backward travel to the distance covered by the actor.
-      const stride = 0.22+fighter.runBlend*0.13;
-      fighter.gait += speed*dt*(Math.PI*0.60/stride);
+      fighter.runBlend += ((running && moving && speed > 0.08 ? 1 : 0)-fighter.runBlend)*ease;
+      // Advance by actual travel after court/actor contacts, never by requested speed or wall time.
+      const cycleDistance=fighter.rig.distancePerCycle(fighter.runBlend,speed);
+      fighter.gait += Math.abs(next-previous)/cycleDistance*(Math.PI*2);
       fighter.rig.pose(this.time+index*0.8,fighter.gait,fighter.blend,
-        fighter.facing,fighter.runBlend,!this.idleEnabled);
+        fighter.facing,fighter.runBlend,!this.idleEnabled,dt,dt>0?(next-previous)/dt:0);
+      fighter.model.update(dt);
       fighter.marker.setPosition(next,fighter.position[1]+0.001,fighter.position[2]);
       fighter.shadow.setPosition(next,fighter.position[1]-0.01,fighter.position[2]);
     });

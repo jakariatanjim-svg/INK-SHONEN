@@ -1,0 +1,72 @@
+{
+  "base": {
+    "creator": "Quaternius",
+    "pack": "Universal Base Characters Standard, archived CC0 release",
+    "officialPage": "https://quaternius.com/packs/universalbasecharacters.html",
+    "officialDownloadPage": "https://quaternius.itch.io/universal-base-characters",
+    "archiveMirror": "https://github.com/pezomarko/gamengine/releases/download/art-sources-1/quaternius-base-characters.zip",
+    "archiveBytes": 128968391,
+    "archiveSha256": "fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40",
+    "license": "CC0-1.0",
+    "licenseEvidence": "QUATERNIUS-LICENSE.txt, copied verbatim from License_Standard.txt inside the downloaded archive",
+    "sourceModels": [
+      "Base Characters/Godot - UE/Superhero_Male_FullBody.gltf",
+      "Hairstyles/Origin at 0/glTF (Godot)/Hair_SimpleParted.gltf"
+    ],
+    "modifications": [
+      "Complete source body geometry and all original body faces retained",
+      "Embedded textures resized to at most 1024 pixels",
+      "Two missing normal-map URI suffixes resolved to the included corresponding normal maps",
+      "Unused vertex colors and extra UV attribute references removed",
+      "Original iris shading and highlights painted within the existing eye UV layout",
+      "Separate hairstyle bound to Head",
+      "Separate training jacket, expanded trousers and belt added to the same skin convention",
+      "Per-instance color materials applied at runtime",
+      "Trousers rebuilt as a continuous welded-normal shell with limited medial clearance; discontinuous leg-centre inflation removed, complete source body retained",
+      "Separate black-iris texture eyes-black.png authored from the existing eye UV treatment, preserving the sclera and painted catchlights; used only for Black",
+      "Black eyebrow strand colour darkened without removing its opacity cutout",
+      "Runtime roughness/gloss inversion made explicit; low-specular matte skin replaces the unintended oily response"
+    ],
+    "currentSiteLicenseNotice": "The current site-wide QAL differs from this archived pack's included CC0 dedication. No blanket claim is made about newer asset releases."
+  },
+  "locomotion": {
+    "creator": "Quaternius",
+    "pack": "Universal Animation Library Standard",
+    "officialDownloadPage": "https://quaternius.itch.io/universal-animation-library",
+    "archiveMirror": "https://github.com/pezomarko/gamengine/releases/download/art-sources-1/quaternius-ual.zip",
+    "archiveBytes": 15904933,
+    "archiveSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+    "license": "CC0-1.0",
+    "licenseEvidence": "ANIMATION-LICENSE.txt, copied verbatim from the downloaded archive",
+    "sourceModel": "Unreal-Godot/UAL1_Standard.glb",
+    "includedClips": [
+      "Idle_Loop",
+      "Walk_Loop",
+      "Jog_Fwd_Loop"
+    ],
+    "modifications": "Rotation tracks retargeted in global bind space to the male base, sampled at approximately 30 Hz; body translations remain in its own rest proportions. Game translation stays in the existing controller."
+  },
+  "cloth": {
+    "implementation": "Project-authored position-based cloth for two separate lower-jacket panels",
+    "scope": "Pinned upper edge, gravity, damping, structural/shear/bend constraints, loose skin-target tethers, approximate body capsules and floor contacts",
+    "limitations": [
+      "No self-collision",
+      "No continuous collision detection",
+      "Upper jacket and trousers are skinned, not simulated",
+      "No tearing, damage or combat implemented"
+    ],
+    "futureDamageBoundary": "Body, outfit slots, free panels, triangle indices and simulation links are separate. This is a foundation for later damage work, not a completed tearing system."
+  },
+  "visualReference": {
+    "page": "https://www.animeoutline.com/how-to-draw-male-anime-eyes/",
+    "use": "Visual study of eyelids, pupils, iris shading and highlights only. No reference image copied into runtime assets."
+  },
+  "grounding": {
+    "calibration": "foot-contacts.json, extracted from the complete shipped SuperHero_Male mesh and its original skin/inverse binds",
+    "supportSamples": "36 weighted surface samples per foot, spanning heel, outer sole, ball and toe",
+    "implementation": "Project-authored native PlayCanvas foot-contact solver: world-space stance anchors, interruptible per-foot support, immediate trailing-foot starts, reach/yaw-based support release, time-bounded corrective recovery, alternating half-cycle resynchronisation, speed-matched sprint stride warping, two-segment leg IK, weighted sole clearance and reachable pelvis placement.",
+    "ground": "Paving top at 0.060 world units, independently of decorative selection/inlay height",
+    "limitations": "Flat-court kinematic support, not a dynamic rigid-body, ragdoll, stair or moving-platform system. Runtime appearance awaits owner preview review.",
+    "strideWarping": "Actual post-contact speed changes cycle distance and anatomical-limited landing reach together; model scale is unchanged. Existing Shift/Run input uses this layer. No sprint-generation service or new animation dependency."
+  }
+}

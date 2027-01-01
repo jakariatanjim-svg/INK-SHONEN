@@ -4,105 +4,140 @@
 
 ### Drawn in ink. Built to fight.
 
-**An anime-inspired stickman fighting project, beginning with a quiet training ground.**
+**An anime-inspired fighting project, beginning with a quiet mountain training ground.**
 
-![Stage: Movement Study](https://img.shields.io/badge/STAGE-MOVEMENT_STUDY-526F57?style=for-the-badge)
+![Stage: Movement Foundation](https://img.shields.io/badge/STAGE-MOVEMENT_FOUNDATION-526F57?style=for-the-badge)
 ![Platform: Browser](https://img.shields.io/badge/PLATFORM-PC_%2B_MOBILE_BROWSER-516E88?style=for-the-badge)
-![Combat: Planned](https://img.shields.io/badge/COMBAT-PLANNED-B15D50?style=for-the-badge)
+![Combat: Not Yet](https://img.shields.io/badge/COMBAT-NOT_YET-B15D50?style=for-the-badge)
 
-*Five fighters. One court. Before the first strike.*
+*Two fighters. One court. Before the first strike.*
+
+[The scene](#-the-training-ground) · [Controls](#-playing-and-controls) · [Current status](#-current-status-and-limitations) · [Credits](#-rights-and-credits)
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **This is an early movement study, not a complete fighting game.** Five selectable fighters now have solid-color, rounded 3D bodies, skeletal resting animation and left/right walking and running controls. The updated models and movement have **not yet been browser- or device-tested**. No public demo, verified production build or gameplay download is available.
+> **This is an early movement foundation, not a complete fighting game.** The current scene features **White and Black**, two independently animated instances of one complete rigged humanoid. Walking, running, separate clothing and native foot-contact correction are implemented. The latest local production bundle builds successfully and is available in the development session's live preview; the latest visual and movement revisions still need browser/device review. A successful build is not proof of visual correctness or performance.
 
-## 🖋️ The first training ground
+## 🖋️ The training ground
 
-The starting scene is a stone practice court set in a stylized mountain garden. Its raised platform, tiled floor, entrance steps, timber gateway and surrounding trees give the stage real depth while keeping the figures simple and readable.
+A raised stone practice court sits in a stylized mountain garden, framed by tiled paving, entrance steps, timber structures, trees and distant scenery. The scene has real 3D depth, while character movement stays on a readable left/right plane.
 
-Five original, color-coded fighters share the court:
+### The current pair
 
-| Green | Yellow | Blue | Red | Black |
-| :---: | :---: | :---: | :---: | :---: |
-| 🟢 | 🟡 | 🔵 | 🔴 | ⚫ |
+| Fighter | Current appearance |
+| :--- | :--- |
+| **White** | Light training trousers and waist belt; upper-body clothing off by default. |
+| **Black** | Dark training trousers and waist belt; black hair, eyebrows and irises; upper-body clothing off by default. |
 
-Each fighter has a rounded 3D body in its own color: green, yellow, blue, red or black, with small ivory eyes. There are **no glowing body outlines, aura effects or colored borders**. The head, torso and limbs form a continuous surface rather than an extruded cutout or a set of visibly separate cylinders. **There is no orange character.** The environment, models and animation are created procedurally; no downloaded character or animation assets are included.
+Both use the same complete athletic body and reusable skeleton. Clothing is a separate layer: hiding a jacket does **not** remove the body beneath it. Each fighter owns its skeleton pose, materials and cloth state while sharing the source assets.
 
-### Included in the current implementation
+Green, Yellow, Blue and Red remain defined in the source but are currently hidden. They do not appear in the selection row or act as invisible movement blockers. There is no orange fighter, glowing body outline or aura effect.
 
-- A depth-bearing training court with stonework, rails, a gateway and mountain scenery.
-- Five selectable, solid-color fighters with fully rounded bodies and smooth surface shading.
-- Articulated shoulders, elbows, spine, hips, knees and ankles, with the body surface bound to an internal skeleton.
-- Subtle resting motion and blended walk/run cycles linked to movement speed.
-- Directional body turns and leg posing that targets the floor during a stride instead of bending a flat drawing.
-- Left/right movement within the court, with spacing around the other fighters.
-- A constrained, orthographic camera: court overview, rotation, zoom and close-ups that follow the selected fighter.
-- An English interface arranged for desktop and mobile screens, including keyboard-accessible controls.
-- Reduced-motion support for the camera and optional resting motion; **Idle: on/off** also lets you change resting animation manually. Movement animation remains available while moving.
+### Character and movement features
 
-These describe the source implementation, **not verified behavior or performance**. Browser compatibility, loading size, frame rate and visual quality have not been measured.
+- **Complete rigged characters:** articulated spine, shoulders, elbows, hips, knees, ankles and fingers, with separate hair, eyes, eyebrows and outfit pieces.
+- **Blended locomotion:** retargeted idle, walk and jog clips, with acceleration, braking and directional turns.
+- **Ground contact:** weighted sole samples, world-space support anchors, two-bone leg IK and reachable pelvis correction against the flat paving surface.
+- **Responsive steps:** immediate trailing-foot starts, support release on excessive reach or turning, and time-bounded corrective recovery rather than waiting indefinitely for an old gait phase.
+- **Run layering:** opposing hip/chest rotation, delayed torso/head/arm sampling and additive acceleration/braking lean.
+- **Sprint stride warping:** actual movement speed adjusts cycle distance and IK landing reach together. This uses the existing **Shift / Run** input, not a separate sprint action or a character-scale change.
+- **Separate training outfit:** jacket, trousers and belt share the skeleton. **Top: off/on** changes only the upper-body clothing; trousers remain on.
+- **Refined surfaces:** a continuous trousers shell with constrained inner-leg expansion, plus explicit matte skin shading to avoid the unintended oily gloss response.
+
+These describe the current implementation, not a guarantee that every movement transition or pose is free of visual issues.
+
+### Cloth: what is actually simulated
+
+The loose **lower jacket panels** use a small position-based cloth solver with pinned upper edges, gravity, damping, structural/shear/bend constraints, approximate body contacts and floor contact. The panels are visible when the training top is enabled.
+
+The fitted upper jacket and trousers are **skinned meshes, not simulated cloth**. Cloth self-collision, tearing and damage are not implemented. Separate outfit pieces and simulation data leave room for future work without claiming those features are already complete.
 
 ## 🎮 Playing and controls
 
-**There is no public live URL yet.** Nothing has been deployed, and no download has been published. The intended first platform is a web browser on PC or mobile; native apps are deferred.
+**No public demo URL or downloadable game is linked here yet.** The current runnable build is a session preview, not a permanent public release. PC and mobile browsers are the intended first platforms; native apps are deferred.
 
-When a public scene is available, it will open in the browser without a game installation. A current browser with **WebGL 2, hardware acceleration and JavaScript** will be required. Exact supported devices and minimum specifications are not established.
+Once publicly hosted, the game is intended to open directly in a browser without a native installation. It requires **JavaScript, WebGL 2 and hardware acceleration**. Supported devices and minimum specifications have not been established.
 
-| Explore the court | Control |
+| Action | Control |
 | :--- | :--- |
+| Select and inspect | Choose **White** or **Black** in the bottom row. |
+| Walk left/right | Hold **A / D**, **← / →**, or an on-screen arrow. |
+| Run with stride warping | Hold **Shift** while moving, or hold **Run** together with an on-screen arrow. |
+| Show/hide the training top | Select **Top: off/on**. Trousers stay on. |
+| Toggle resting animation | Select **Idle: on/off**. |
 | Look around | Drag the court with a mouse or one finger. |
-| Zoom | Mouse wheel, two-finger pinch, or the **+ / −** buttons. |
-| Select and inspect a fighter | Select its color in the bottom row. |
-| Walk left/right | **A / D**, **← / →**, or hold the on-screen arrow buttons. |
-| Run | Hold **Shift** while moving, or hold **Run** together with an on-screen arrow. |
-| Toggle resting motion | Select **Idle: on/off**. |
-| Return to the whole court | Select **Court view**. |
-| Keyboard camera | Focus the scene; use **Alt + arrow keys**, **+ / −**, and **Home**. |
+| Zoom | Mouse wheel, two-finger pinch, or **+ / −**. |
+| Return to the overview | Select **Court view** or press **Home** with the scene focused. |
+| Keyboard camera | Focus the scene; use **Alt + arrow keys** to rotate and **+ / −** to zoom. |
 
-Only the selected fighter moves; the others remain in their resting poses. Walking stays on a shared left/right plane, rather than free-roaming around the arena. Releasing movement eases back into the resting pose.
+Only the selected fighter moves. Court bounds and spacing keep the pair apart, and the ground ring identifies the selected fighter. Right-click context menus are suppressed inside the game document.
 
-**No attacks, combat hit detection, jumping, weapons, character outfits, aura effects or abilities are implemented.** Movement currently uses a grounded, kinematic controller with spacing and court bounds—not a dynamic rigid-body or ragdoll simulation.
+The interface includes touch controls, keyboard-accessible buttons and selection announcements. Reduced-motion preferences disable optional resting motion by default and reduce camera transition motion; movement animation remains available while moving.
+
+## 🚧 Current status and limitations
+
+| Area | Status |
+| :--- | :--- |
+| Training court, scenery and camera | Implemented. |
+| White/Black pair and selection UI | Implemented. |
+| Walking, running and layered motion | Implemented; latest turning/contact revisions await visual review. |
+| Foot support and stride warping | Native kinematic/IK implementation for the flat court. |
+| Independent clothing and partial jacket physics | Implemented within the scope described above. |
+| Local production bundle | Latest build successful. |
+| Browser/device compatibility and frame rate | Not systematically verified or measured. |
+| Combat, jumping, weapons and abilities | Not implemented. |
+| Multiplayer, accounts, saves and game modes | Not implemented. |
+| Public release, native installers and updater | Not available from this README. |
+
+> [!NOTE]
+> Locomotion is **not** a dynamic rigid-body or ragdoll simulation. The contact solver does not support stairs, uneven terrain or moving platforms. Fast reversals, contact transitions and garment deformation remain areas for visual review. No minimum frame-rate or mobile-performance claim is made.
 
 ## ⚔️ Where it is heading
 
-INK SHONEN aims to capture the expressive movement and impact of stickman fight animation in an anime-inspired fighting game. The longer-term direction is **2.5D combat**: real scene depth with action organized around a readable fighting plane, rather than a freely roaming 3D arena.
+INK SHONEN aims for expressive, anime-inspired **2.5D combat**: real scene depth with action organized around a clear fighting plane.
 
-| Future work | Creative goal |
+| Future direction | Creative goal |
 | :--- | :--- |
-| **Combat animation** | Authored action poses, readable anticipation, fast exchanges and convincing impacts. |
-| **Expanded movement & combat** | Evasions, strikes, aerial interactions and responsive combat timing. |
-| **Distinct fighters** | Character outfits, individual fighting styles and ability sets. |
-| **Effects** | Carefully timed energy, trails and dramatic finishing moments. |
+| **Combat animation** | Readable anticipation, strong action poses, fast exchanges and convincing impacts. |
+| **Expanded movement** | Evasions, aerial interactions and responsive combat timing. |
+| **Original fighters** | Swappable outfits, distinct fighting styles and individual ability sets. |
+| **Effects and damage** | Carefully timed visual effects and more advanced clothing behavior. |
 
-These are goals, not available features or a release schedule. No finished roster, game modes or final mechanics are confirmed.
+These are goals, not available features, a confirmed roster or a release schedule.
 
 <details>
-<summary><strong>Animation and anime influences</strong></summary>
+<summary><strong>Creative influences</strong></summary>
 
-<br>
-
-Alan Becker, Jhanzou / Combat Gods and PIERCE are references for the ambition of expressive stickman animation—not affiliated developers or suppliers of this project's assets.
-
-Potential anime combat influences include Naruto, Dragon Ball, Jujutsu Kaisen, Bleach, One Piece, Demon Slayer and Hunter × Hunter. This is **not a confirmed crossover roster**. Named characters, techniques and other protected material remain subject to the relevant rights and permissions.
+Alan Becker, Jhanzou / Combat Gods and PIERCE are references for expressive stickman animation, not affiliated developers or asset suppliers. Anime action is a stylistic influence, not a confirmed crossover roster. Named characters, techniques and other protected material remain subject to their owners' rights and permissions.
 
 </details>
 
 ## 🔒 Privacy
 
-The current source does not implement accounts, analytics, advertising, multiplayer, remote asset fetching or persistent player storage. Scene art is generated locally in the browser. There is no game backend or service worker.
+The current game source does not implement accounts, analytics, advertising, multiplayer or persistent player storage. There is no game backend or service worker.
 
-A future hosting provider may process ordinary connection information to deliver the site. Hosting and any future online features will be documented before a public release. GitHub and the badge provider may receive normal requests when this README is viewed; those are separate from the scene.
+Court geometry and scenery are generated in the browser. Character models, textures, motion data and cloth/contact calibration are bundled with the site and loaded from the game's own host. No third-party character-generation or animation service is called during play.
+
+A hosting provider may process ordinary connection information when serving the game. GitHub and the badge provider may also receive ordinary requests when this README is viewed; those requests are separate from the game. Any future online features will need their own privacy documentation.
 
 ## 📜 Rights and credits
 
 Created by **[Tanjim](https://github.com/jakariatanjim-svg)**.
 
-INK SHONEN is an independent project. It is not an official crossover, licensed anime game or endorsed product of the referenced creators, studios or publishers. Fan-project status does not grant permission to reuse protected material.
+INK SHONEN is an independent project, not an official crossover, licensed anime game or endorsed product of the referenced creators, studios or publishers. Fan-project status does not grant permission to reuse protected material.
 
-The current scene's geometry, stickmen, interface and favicon are original project work. No external art, music or animation assets are included.
+The court, scenery, interface, favicon, training garment adaptations, motion layers and native cloth/contact solvers are project work. Character assets are credited separately:
+
+| Asset | Creator and rights |
+| :--- | :--- |
+| Complete male humanoid, skeleton, original skin textures, eyebrows, eyes and Simple Parted hairstyle | [Quaternius — Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html), archived Standard **CC0 1.0** release. [Included license](public/assets/characters/QUATERNIUS-LICENSE.txt). |
+| Retargeted idle, walk and jog rotations | [Quaternius — Universal Animation Library](https://quaternius.itch.io/universal-animation-library), Standard **CC0 1.0** release. [Included license](public/assets/characters/ANIMATION-LICENSE.txt). |
+| Eye-design study | [AnimeOutline male anime eyes guide](https://www.animeoutline.com/how-to-draw-male-anime-eyes/), visual reference only. No reference artwork is included in the game. |
+
+[Asset sources and modifications](public/assets/characters/SOURCES.json) record the archive evidence, adaptations, iris treatment and simulation limitations. These archived packs carry their own CC0 licenses; this is **not** a claim that every current Quaternius release uses CC0. No external music is included.
 
 | Technology | License |
 | :--- | :--- |
@@ -110,7 +145,7 @@ The current scene's geometry, stickmen, interface and favicon are original proje
 | [Vite](https://github.com/vitejs/vite) | MIT |
 | [TypeScript](https://github.com/microsoft/TypeScript) | Apache-2.0 |
 
-Third-party software remains under its own licenses, including applicable transitive dependency notices. No license has been selected for this project's original code or art; no reuse permission for those materials is granted here.
+Third-party software remains under its own licenses, including applicable transitive dependency notices. No license has been selected for the project's original code or art; no reuse permission for those materials is granted here.
 
 ---
 

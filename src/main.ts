@@ -7,20 +7,26 @@ import { createFighters } from './characters/stickman';
 import { FighterController } from './characters/controller';
 import { CourtCamera } from './camera';
 import { createInterface } from './interface';
+import { showStartupError, startupStage } from './startup';
 
-const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
-createRuntime(canvas).then((app) => {
+// This document is the game surface; the outer browser/preview controls are unaffected.
+document.addEventListener('contextmenu',(event)=>event.preventDefault());
+
+async function start(): Promise<void> {
+  startupStage('Creating graphics device');
+  const canvas=document.querySelector<HTMLCanvasElement>('#scene');
+  if (!canvas) throw new Error('The scene canvas is missing');
+  const app=await createRuntime(canvas);
+  startupStage('Creating the training court');
   createArena(app);
   createScenery(app);
-  const fighters = createFighters(app);
-  const controller = new FighterController(app,fighters);
-  const camera = new CourtCamera(app,canvas);
+  const fighters=await createFighters(app);
+  startupStage('Starting controls and camera');
+  const controller=new FighterController(app,fighters);
+  const camera=new CourtCamera(app,canvas);
   createInterface(camera,controller);
   app.start();
   document.querySelector('#loading')?.remove();
-}).catch(() => {
-  document.querySelector('#interface')?.remove();
-  const loading = document.querySelector('#loading');
-  if (loading) loading.textContent =
-    'The scene could not start. Please use a current browser with WebGL 2 and hardware acceleration enabled. This early scene has not yet been device-tested.';
-});
+}
+
+start().catch(showStartupError);
