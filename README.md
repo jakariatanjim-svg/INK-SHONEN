@@ -4,104 +4,104 @@
 
 ### Drawn in ink. Built to fight.
 
-**An anime-inspired stickman fighting game, starting with an idea.**
+**An anime-inspired stickman fighting project, beginning with a quiet training ground.**
 
-![Status: Concept](https://img.shields.io/badge/STATUS-CONCEPT-F2C14E?style=for-the-badge)
-![Genre: Action Fighting](https://img.shields.io/badge/GENRE-ACTION_FIGHTING-D94B4B?style=for-the-badge)
-![Project: Fan Game](https://img.shields.io/badge/PROJECT-FAN_GAME-7666C9?style=for-the-badge)
+![Stage: Scene Foundation](https://img.shields.io/badge/STAGE-SCENE_FOUNDATION-526F57?style=for-the-badge)
+![Platform: Browser](https://img.shields.io/badge/PLATFORM-PC_%2B_MOBILE_BROWSER-516E88?style=for-the-badge)
+![Combat: Planned](https://img.shields.io/badge/COMBAT-PLANNED-B15D50?style=for-the-badge)
 
-*The speed of a stickman animation. The spectacle of a shonen battle. Your hands on the controls.*
+*Four colors. One court. Before the first strike.*
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **INK SHONEN is not playable yet.** This repository currently contains the project concept, not a finished game. Every combat idea, anime influence and ability described below is a plan—not an available feature. There are no gameplay screenshots or downloads yet.
+> **This is an early static scene, not a playable fighting game.** The first implementation adds an arena, four standing stickmen and camera inspection controls. It has **not been built, run or device-tested yet**. No public demo, verified browser build or gameplay download is available.
 
-## 🖋️ From watching the fight to being in it
+## 🖋️ The first training ground
 
-Stickman fight animations make simple figures feel extraordinary. A short exchange turns into an aerial pursuit. A dodge becomes a counterattack. A fighter charges an ability, and the entire scene changes.
+The starting scene is a stone practice court set in a stylized mountain garden. Its raised platform, tiled floor, entrance steps, timber gateway and surrounding trees give the stage real depth while keeping the figures simple and readable.
 
-INK SHONEN aims to turn that kind of animated battle into something you can play: expressive stickman fighters, anime-inspired movement and a wide range of powerful techniques.
+Four original, color-coded stickmen stand on the court:
 
-The ambition is not simply to put familiar powers on stick figures. It is to make movement, attacks and abilities flow together so the fight feels as exciting to control as it looks to watch.
+| Green | Yellow | Blue | Red |
+| :---: | :---: | :---: | :---: |
+| 🟢 | 🟡 | 🔵 | 🔴 |
 
-## ⚔️ The fight we want to make
+Each figure uses thin limbs and a hollow circular head. **There is no orange character.** The environment and figures are created procedurally; no downloaded character models or animation assets are included.
 
-| Part of the fight | The intended experience |
+### Included in the initial implementation
+
+- A depth-bearing training court with stonework, rails, a gateway and mountain scenery.
+- Four stationary, colored stickmen with simple silhouettes.
+- A constrained, orthographic inspection camera: court overview, individual close-ups, rotation and zoom.
+- An English interface arranged for desktop and mobile screens, including keyboard-accessible controls.
+- A reduced-motion camera preference and rendering requested when the view changes rather than continuous scene rendering.
+
+These describe the source implementation, **not verified behavior or performance**. Browser compatibility, loading size, frame rate and visual quality have not been measured.
+
+## 🎮 Playing and controls
+
+**There is no public live URL yet.** Nothing has been deployed, and no download has been published. The intended first platform is a web browser on PC or mobile; native apps are deferred.
+
+When a public scene is available, it will open in the browser without a game installation. A current browser with **WebGL 2, hardware acceleration and JavaScript** will be required. Exact supported devices and minimum specifications are not established.
+
+| Inspect the scene | Intended control |
 | :--- | :--- |
-| **Movement** | Fast approaches, evasive movement and aerial exchanges inspired by animated fights. |
-| **Close combat** | Punches, kicks and weapon attacks that connect through readable, expressive animation. |
-| **Abilities** | Different fighting styles built around projectiles, energy attacks, techniques and other supernatural powers. |
-| **Big moments** | Powerful finishers, transformations and dramatic effects that give major attacks a sense of scale. |
-| **Player control** | Responsive actions and meaningful timing, rather than a fight that plays itself. |
-| **Stickman identity** | Simple silhouettes with distinctive poses, movement and visual effects. |
+| Look around | Drag the court with a mouse or one finger. |
+| Zoom | Mouse wheel, two-finger pinch, or the **+ / −** buttons. |
+| Inspect a figure | Select its color in the bottom row. |
+| Return to the whole court | Select **Court view**. |
+| Keyboard camera | Focus the scene; use arrow keys, **+ / −**, and **Home**. |
 
-These are creative goals. Exact mechanics, characters, modes and the launch roster have not been decided.
+**These controls move the camera, not the fighters.** No movement, attacks, idle animation, character outfits or abilities are implemented.
 
-## 🔥 Many influences. One fighting game.
+## ⚔️ Where it is heading
 
-The concept is a fan-made meeting point between stickman animation and anime combat, with room for different kinds of power—not just variations of the same attack.
+INK SHONEN aims to capture the expressive movement and impact of stickman fight animation in an anime-inspired fighting game. The longer-term direction is **2.5D combat**: real scene depth with action organized around a readable fighting plane, rather than a freely roaming 3D arena.
+
+| Future work | Creative goal |
+| :--- | :--- |
+| **Animation** | Authored poses, readable anticipation, fast exchanges and convincing impacts. |
+| **Movement & combat** | Responsive approaches, evasions, strikes and aerial interactions. |
+| **Distinct fighters** | Character outfits, individual fighting styles and ability sets. |
+| **Effects** | Carefully timed energy, trails and dramatic finishing moments. |
+
+These are goals, not available features or a release schedule. No finished roster, game modes or final mechanics are confirmed.
 
 <details>
-<summary><strong>Explore the planned anime influences</strong></summary>
+<summary><strong>Animation and anime influences</strong></summary>
 
 <br>
 
-| Anime | Combat ideas being considered |
-| :--- | :--- |
-| **Naruto** | Ninjutsu-inspired techniques, hand-sign casting, Rasengan-style attacks and fireball techniques. |
-| **Dragon Ball** | High-speed movement, energy charging, transformations and Kamehameha-style beam attacks. |
-| **Jujutsu Kaisen** | Cursed techniques, distinct ability rules and Domain Expansion-inspired encounters. |
-| **Bleach** | Sword-focused combat, release states and dramatic changes in a fighter's power. |
-| **One Piece** | Highly individual abilities, exaggerated movement and distinctive close-range fighting styles. |
-| **Demon Slayer** | Sword forms, precise movement and visually expressive attack sequences. |
-| **Hunter × Hunter** | Varied ability concepts with their own conditions, limits and uses. |
+Alan Becker, Jhanzou / Combat Gods and PIERCE are references for the ambition of expressive stickman animation—not affiliated developers or suppliers of this project's assets.
 
-This is an inspiration list, **not a confirmed roster or a promise that every technique will appear**. More influences may be considered as the concept develops. Any adaptation of named characters, techniques or other protected material remains subject to the relevant rights and permissions.
-
-<br>
-
-</details>
-
-> [!NOTE]
-> Anime-inspired stickman designs and abilities are central to the idea. The final mix of original fighters, fan interpretations and techniques has not been settled.
-
-## 🎮 Can I play it?
-
-**Not yet.** There is no playable build, public demo or live game site.
-
-When a playable release is available, this section will explain where to play or download it and how to open it. The [latest-release link](https://github.com/jakariatanjim-svg/INK-SHONEN/releases/latest) is reserved for future downloads; it does not provide a playable build today.
-
-<details>
-<summary><strong>Platforms, controls and requirements</strong></summary>
-
-<br>
-
-Supported platforms, input methods and system requirements have not been selected. There is nothing to install at this stage.
-
-<br>
+Potential anime combat influences include Naruto, Dragon Ball, Jujutsu Kaisen, Bleach, One Piece, Demon Slayer and Hunter × Hunter. This is **not a confirmed crossover roster**. Named characters, techniques and other protected material remain subject to the relevant rights and permissions.
 
 </details>
 
 ## 🔒 Privacy
 
-There is no playable app or game service yet. Accounts, online features, save data and telemetry have not been designed. The game's data practices will be documented here when those decisions are made, before a playable release asks anyone to use them.
+The current source does not implement accounts, analytics, advertising, multiplayer, remote asset fetching or persistent player storage. Scene art is generated locally in the browser. There is no game backend or service worker.
 
-## 📜 Fan project and rights
+A future hosting provider may process ordinary connection information to deliver the site. Hosting and any future online features will be documented before a public release. GitHub and the badge provider may receive normal requests when this README is viewed; those are separate from the scene.
 
-INK SHONEN is an independent fan project. It is not an official crossover, licensed anime game or endorsed product of the referenced creators, studios or publishers.
-
-Referenced anime titles, characters and techniques belong to their respective rights holders. Describing this as a fan project does not grant permission to use their material.
-
-No license has been selected for the project's original code or assets. No reuse permission is granted here; third-party rights remain with their respective owners.
-
-## Credits
+## 📜 Rights and credits
 
 Created by **[Tanjim](https://github.com/jakariatanjim-svg)**.
 
-Third-party assets and their licenses will be credited here if they are added. No third-party art, music or gameplay assets are included at this stage.
+INK SHONEN is an independent project. It is not an official crossover, licensed anime game or endorsed product of the referenced creators, studios or publishers. Fan-project status does not grant permission to reuse protected material.
+
+The current scene's geometry, stickmen, interface and favicon are original project work. No external art, music or animation assets are included.
+
+| Technology | License |
+| :--- | :--- |
+| [PlayCanvas Engine](https://github.com/playcanvas/engine) | MIT |
+| [Vite](https://github.com/vitejs/vite) | MIT |
+| [TypeScript](https://github.com/microsoft/TypeScript) | Apache-2.0 |
+
+Third-party software remains under its own licenses, including applicable transitive dependency notices. No license has been selected for this project's original code or art; no reuse permission for those materials is granted here.
 
 ---
 
