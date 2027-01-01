@@ -10,14 +10,14 @@
 ![Platform: Browser](https://img.shields.io/badge/PLATFORM-PC_%2B_MOBILE_BROWSER-516E88?style=for-the-badge)
 ![Combat: Planned](https://img.shields.io/badge/COMBAT-PLANNED-B15D50?style=for-the-badge)
 
-*Five silhouettes. One court. Before the first strike.*
+*Five fighters. One court. Before the first strike.*
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **This is an early movement study, not a complete fighting game.** Five selectable fighters now have solid silhouettes, resting animation and left/right walking and running controls. The updated models and movement have **not yet been browser- or device-tested**. No public demo, verified production build or gameplay download is available.
+> **This is an early movement study, not a complete fighting game.** Five selectable fighters now have solid-color, rounded 3D bodies, skeletal resting animation and left/right walking and running controls. The updated models and movement have **not yet been browser- or device-tested**. No public demo, verified production build or gameplay download is available.
 
 ## 🖋️ The first training ground
 
@@ -29,13 +29,15 @@ Five original, color-coded fighters share the court:
 | :---: | :---: | :---: | :---: | :---: |
 | 🟢 | 🟡 | 🔵 | 🔴 | ⚫ |
 
-Each figure has a filled round head, narrow ivory eyes and a continuous dark silhouette with a colored edge. Black uses a pale edge to remain readable against the scenery. The shallow body volume gives the figures depth without exposed cylinder joints or hollow ring heads. **There is no orange character.** The environment, models and animation are created procedurally; no downloaded character or animation assets are included.
+Each fighter has a rounded 3D body in its own color: green, yellow, blue, red or black, with small ivory eyes. There are **no glowing body outlines, aura effects or colored borders**. The head, torso and limbs form a continuous surface rather than an extruded cutout or a set of visibly separate cylinders. **There is no orange character.** The environment, models and animation are created procedurally; no downloaded character or animation assets are included.
 
 ### Included in the current implementation
 
 - A depth-bearing training court with stonework, rails, a gateway and mountain scenery.
-- Five selectable silhouette fighters with connected, smoothly deforming bodies.
+- Five selectable, solid-color fighters with fully rounded bodies and smooth surface shading.
+- Articulated shoulders, elbows, spine, hips, knees and ankles, with the body surface bound to an internal skeleton.
 - Subtle resting motion and blended walk/run cycles linked to movement speed.
+- Directional body turns and leg posing that targets the floor during a stride instead of bending a flat drawing.
 - Left/right movement within the court, with spacing around the other fighters.
 - A constrained, orthographic camera: court overview, rotation, zoom and close-ups that follow the selected fighter.
 - An English interface arranged for desktop and mobile screens, including keyboard-accessible controls.
@@ -62,7 +64,7 @@ When a public scene is available, it will open in the browser without a game ins
 
 Only the selected fighter moves; the others remain in their resting poses. Walking stays on a shared left/right plane, rather than free-roaming around the arena. Releasing movement eases back into the resting pose.
 
-**No attacks, combat hit detection, jumping, weapons, character outfits or abilities are implemented.** The colored edge is a visual identity treatment, not an active power.
+**No attacks, combat hit detection, jumping, weapons, character outfits, aura effects or abilities are implemented.** Movement currently uses a grounded, kinematic controller with spacing and court bounds—not a dynamic rigid-body or ragdoll simulation.
 
 ## ⚔️ Where it is heading
 

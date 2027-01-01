@@ -14,7 +14,7 @@ export function createInterface(camera: CourtCamera,controller: FighterControlle
     <section class="intro" aria-labelledby="scene-title">
       <p class="eyebrow">A QUIET PLACE TO BEGIN</p>
       <h1 id="scene-title">Before the<br><em>first strike.</em></h1>
-      <p class="description">Five silhouettes. One court.<br>The beginning of INK SHONEN.</p>
+      <p class="description">Five fighters. One court.<br>The beginning of INK SHONEN.</p>
     </section>
     <div class="controls-row">
       <nav class="movement-pad" aria-label="Selected fighter movement">
