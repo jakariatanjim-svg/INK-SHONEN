@@ -30,6 +30,8 @@ export class FootContactSolver {
   private actor: Entity;
   private basePosition: Vec3;
   private scale: number;
+  private baseFloorY: number;
+  private airHeight=0;
   private bodyY=0;
   private ready=false;
   private lastPhase: number | null=null;
@@ -50,6 +52,7 @@ export class FootContactSolver {
     private model: Entity,bone: (name: string)=>Entity,
     data: FootContactData,private floorY: number,private limits: HumanJointLimits,
   ) {
+    this.baseFloorY=floorY;
     this.actor=model.parent as Entity;
     this.basePosition=model.getLocalPosition().clone();
     this.scale=model.getWorldTransform().getScale().x;
@@ -92,6 +95,12 @@ export class FootContactSolver {
   }
 
   restoreVisualRoot(): void { this.model.setLocalPosition(this.basePosition); }
+
+  /** Raises the support floor with the actor while airborne, then restores the real floor on landing. */
+  setAirHeight(value: number): void {
+    this.airHeight=Math.max(0,value);
+    this.floorY=this.baseFloorY+this.airHeight;
+  }
   private flatRotation(foot: Foot): Quat { return new Quat().mul2(this.actor.getRotation(),foot.bindRotation).normalize(); }
   private home(foot: Foot): Vec3 {
     const local=new Vec3(foot.data.bindSole[0]*this.scale,0,.02*this.scale);
@@ -119,6 +128,17 @@ export class FootContactSolver {
     if (!this.ready||this.actor.getPosition().distance(this.lastActor)>1.2) this.initialize();
     this.lastActor.copy(this.actor.getPosition());
     if (active) this.travel.set(Math.sign(velocity),0,0);
+    if (this.airHeight>0.02) {
+      // No steps start in the air; feet tuck up and slightly back under the hips instead of reaching for the raised floor.
+      const tuck=Math.min(1,this.airHeight/0.3);
+      for (const foot of this.feet) {
+        const home=this.home(foot);
+        home.y+=0.12*this.scale*tuck;
+        home.add(this.forward.clone().mulScalar(-0.05*this.scale*tuck));
+        foot.anchor.copy(home);foot.target.copy(home);foot.start.copy(home);foot.end.copy(home);
+        foot.contact=true;foot.progress=0;
+      }
+    }
     const advance=this.lastPhase===null?0:clamp((phase-this.lastPhase)/(2*Math.PI),0,.15);
     this.lastPhase=phase;
     const turning=this.previousForward.dot(this.forward)<.998;
@@ -132,9 +152,9 @@ export class FootContactSolver {
       return foot.contact&&(foot.anchor.distance(home)>(.36+.11*run)*this.scale||
         (yaw<.976&&foot.supportAge>.06)||foot.supportAge>Math.min(.75,stance*period+.08));
     });
-    const step=this.scheduler.advance(advance,active,velocity,run,this.feet,trailing,urgent,turning);
-    if (step!==null) this.beginStep(this.feet[step.index],step.corrective?.18:clamp((1-stance)*period,.18,.55),false,run,distance);
-    if (!active&&!this.feet.some((foot)=>!foot.contact)) {
+    const step=this.airHeight>0.02?null:this.scheduler.advance(advance,active,velocity,run,this.feet,trailing,urgent,turning);
+    if (step!==null) this.beginStep(this.feet[step.index],step.corrective?.24:clamp((1-stance)*period,.18,.55),false,run,distance);
+    if (this.airHeight<=0.02&&!active&&!this.feet.some((foot)=>!foot.contact)) {
       const resting=this.feet.map((foot,index)=>({index,error:foot.anchor.distance(this.home(foot)),
         yaw:agreement(foot.plantedRotation,this.flatRotation(foot))}))
         .filter((foot)=>foot.error>.075*this.scale||foot.yaw<.985).sort((a,b)=>b.error-a.error)[0];
@@ -142,7 +162,7 @@ export class FootContactSolver {
     }
     for (const foot of this.feet) {
       if (!foot.contact) this.swing(foot,elapsed,active,run,distance,turning);
-      else this.support(foot,elapsed,active);
+      else this.support(foot,elapsed,active,run);
     }
     this.placePelvis(elapsed,phase,clamp(blend),run,active);
     for (const foot of this.feet) {
@@ -151,7 +171,7 @@ export class FootContactSolver {
       this.solve(foot,this.ankleTarget(foot));
       for (let pass=0;pass<2;pass++) {
         const clearance=this.soleMinimum(foot)-this.floorY;
-        if (Math.abs(clearance)<.0015||(!foot.contact&&clearance>=0)) break;
+        if (Math.abs(clearance)<.0015||(!foot.contact&&clearance>=0)||this.airHeight>0.02) break;
         const ankle=foot.ankle.getPosition().clone();ankle.y-=clamp(clearance,-.065,.065);
         this.solve(foot,ankle);
       }
@@ -180,9 +200,9 @@ export class FootContactSolver {
     foot.end.lerp(foot.end,desired,1-Math.exp(-dt*18));
     foot.target.lerp(foot.start,foot.end,ease(t));
     const backwards=this.travel.dot(this.forward)<0;
-    const height=idle?.04:(backwards?.06:.085)+.12*run*clamp(distance/2.80,.72,1.18);
+    const height=idle?.025:(backwards?.032:.042)+.06*run*clamp(distance/2.80,.72,1.18);
     foot.target.y+=(Math.sin(t*Math.PI)*height*this.scale);
-    const pitch=idle?0:foot.rollSign*(-9*Math.sin(t*Math.PI)-4*ease((t-.8)/.2));
+    const pitch=idle?0:foot.rollSign*(-(5+4*run)*Math.sin(t*Math.PI)-3*run*ease((t-.8)/.2));
     const desiredRotation=new Quat().mul2(new Quat().setFromAxisAngle(this.right,pitch),flat);
     foot.rotation.slerp(foot.liftRotation,desiredRotation,ease(t));
     if (t>=1) {
@@ -192,10 +212,10 @@ export class FootContactSolver {
     }
   }
 
-  private support(foot: Foot,dt: number,active: boolean): void {
+  private support(foot: Foot,dt: number,active: boolean,run: number): void {
     foot.supportAge+=dt;
     const t=clamp(foot.supportAge/foot.supportDuration);
-    const roll=active?foot.rollSign*(-4*(1-ease(t/.15))+9*ease((t-.82)/.18)):0;
+    const roll=active?foot.rollSign*(-2.5*(1-ease(t/.15))+(5+4*run)*ease((t-.82)/.18)):0;
     foot.rotation.mul2(new Quat().setFromAxisAngle(foot.supportRight,roll),foot.plantedRotation);
     const pivot=foot.rollSign>0?new Vec3().lerp(foot.heel,foot.ball,ease(t)):
       new Vec3().lerp(foot.tip,foot.heel,ease(t));
@@ -208,8 +228,8 @@ export class FootContactSolver {
     const hips=this.feet.map((foot)=>foot.hip.getPosition().clone());
     const averageHip=hips.reduce((sum,h)=>sum+h.y,0)/hips.length;
     const bindHeight=this.feet.reduce((sum,foot)=>sum+foot.data.hipBindHeight,0)/this.feet.length*this.scale;
-    let desiredHip=this.floorY+bindHeight-(.027+.038*run)*this.scale;
-    desiredHip+=Math.cos(phase*2)*(.008+.006*run)*this.scale*amount;
+    let desiredHip=this.floorY+bindHeight-(.027+.058*run)*this.scale;
+    desiredHip+=Math.cos(phase*2)*(.005+.004*run)*this.scale*amount;
     if (active&&this.feet.every((foot)=>!foot.contact)) {
       desiredHip+=Math.min(.025,...this.feet.map((foot)=>Math.max(0,foot.target.y-this.floorY)*.12));
     }
@@ -222,7 +242,7 @@ export class FootContactSolver {
       maximumShift=Math.min(maximumShift,maxY-hip.y);
     });
     const desired=this.basePosition.y+Math.min(desiredHip-averageHip,maximumShift);
-    this.bodyY+=(desired-this.bodyY)*(1-Math.exp(-dt*20));
+    this.bodyY+=(desired-this.bodyY)*(1-Math.exp(-dt*11));
     this.model.setLocalPosition(this.basePosition.x,this.bodyY,this.basePosition.z);
   }
 
