@@ -18,6 +18,8 @@ export type Fighter = {
   id: FighterId; root: Entity; marker: Entity; shadow: Entity; position: Point;
   rig: MasterRig; model: MasterFighter; velocity: number; gait: number;
   blend: number; runBlend: number; facing: number; heading: number;
+  verticalVelocity: number; grounded: boolean; airOptionUsed: boolean;
+  landingTimer: number; takeoffTimer: number;
 };
 
 export async function createFighters(app: AppBase): Promise<Fighter[]> {
@@ -46,6 +48,7 @@ export async function createFighters(app: AppBase): Promise<Fighter[]> {
     return {
       id:definition.id,root,marker,shadow,position,rig,model,
       velocity:0,gait:index*1.3,blend:0,runBlend:0,facing,heading,
+      verticalVelocity:0,grounded:true,airOptionUsed:false,landingTimer:0,takeoffTimer:0,
     };
   });
 }
