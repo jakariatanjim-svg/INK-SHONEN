@@ -73,23 +73,23 @@ export function createScenery(app: AppBase): void {
     }
   }
   const trees: Point[] = [
-    [-12,-7,1.4],[-10.8,-10,1.8],[-14,-3,1.25],[-12,3,1],
-    [11,-8,1.45],[13,-4,1.7],[12,3,1.1],[8,-12,1.3],
+    [-12,-7,1.4],[-10.8,-10,1.8],[-14,-3,1.25],[-15,3,1],
+    [11,-8,1.45],[16,-4,1.7],[15,3,1.1],[8,-12,1.3],
     [-6,-14,1.2],[0,-15,1.6],[15,-14,1.9],[-17,-13,1.6],
   ];
   trees.forEach(([x,z,size],index) => tree(x,z,size,index));
   const rockMat = material('Garden rocks','#8e947f');
   for (let i = 0; i < 18; i++) {
     const angle = i/18*Math.PI*2;
-    const x = Math.cos(angle)*12.9;
-    const z = Math.sin(angle)*8.7;
+    const x = Math.cos(angle)*16.5;
+    const z = Math.sin(angle)*9.5;
     const rock = solid(root,`Border rock ${i}`,'sphere',rockMat,
       [x,-0.8,z],[1.3+(i%3)*0.3,0.6+(i%4)*0.16,0.9+(i%2)*0.3]);
     rock.setLocalEulerAngles(i*13,i*47,i*7);
   }
   const grass = material('Garden grasses','#698464');
   for (let i = 0; i < 14; i++) {
-    const x = i%2 === 0 ? -11.6 : 11.6;
+    const x = i%2 === 0 ? -14.2 : 14.2;
     const z = -5.7+(i*1.37)%11.4;
     for (let blade = 0; blade < 3; blade++) {
       const leaf = solid(root,`Grass ${i}-${blade}`,'cone',grass,
