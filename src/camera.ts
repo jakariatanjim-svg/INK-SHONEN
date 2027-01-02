@@ -1,5 +1,6 @@
 import { AppBase, Color, Entity, PROJECTION_ORTHOGRAPHIC, Vec3 } from 'playcanvas';
 import type { Point } from './world/geometry';
+import { FLOOR_Y } from './world/arena';
 
 export class CourtCamera {
   readonly entity = new Entity('Court camera');
@@ -73,9 +74,12 @@ export class CourtCamera {
     window.addEventListener('resize',() => this.refresh());
     window.visualViewport?.addEventListener('resize',() => this.refresh());
     app.on('update',(dt: number) => {
-      if (this.tracked && Math.abs(this.destination.x-this.tracked[0]) > 0.001) {
-        this.destination.set(this.tracked[0],1.35,this.tracked[2]);
-        this.settling = true;
+      if (this.tracked) {
+        const targetY = 1.35 + Math.max(0,this.tracked[1]-(FLOOR_Y+0.006))*0.45;
+        if (Math.abs(this.destination.x-this.tracked[0]) > 0.001 || Math.abs(this.destination.y-targetY) > 0.001) {
+          this.destination.set(this.tracked[0],targetY,this.tracked[2]);
+          this.settling = true;
+        }
       }
       if (!this.settling) return;
       this.focus.lerp(this.focus,this.destination,this.reducedMotion ? 1 : 1-Math.exp(-dt*10));
@@ -93,7 +97,7 @@ export class CourtCamera {
 
   private refresh(): void {
     const aspect = this.canvas.clientWidth/Math.max(1,this.canvas.clientHeight);
-    const height = this.close ? Math.max(3.2,2.5/aspect) : Math.max(7.1,11.6/aspect);
+    const height = this.close ? Math.max(3.2,2.5/aspect) : Math.max(8.8,14.8/aspect);
     this.entity.camera!.orthoHeight = height*this.zoom;
     const radius = 36;
     this.entity.setPosition(this.focus.x+Math.sin(this.yaw)*Math.cos(this.pitch)*radius,
