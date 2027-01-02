@@ -9,8 +9,9 @@ const JUMP_VELOCITY = 5.9;
 const AIR_DASH_SPEED = 6.6;
 const GROUND_DASH_SPEED = 6.8;
 const DASH_DURATION = 0.18;
-const LANDING_RECOVERY = 0.1;
-const TAKEOFF_STRETCH = 0.09;
+const CROUCH_TIME = 0.07;
+const START_DIP = 0.12;
+const TAKEOFF_STRETCH = 0.12;
 const INPUT_BUFFER = 0.15;
 const DOUBLE_TAP_WINDOW = 0.3;
 
@@ -27,6 +28,7 @@ export class FighterController extends EventTarget {
   private dashBurstDirection = 0;
   private lastTapDirection = 0;
   private lastTapTime = -1;
+  private prevMoving = false;
   private motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   idleEnabled = !this.motion.matches;
 
@@ -109,6 +111,7 @@ export class FighterController extends EventTarget {
     this.dashBurstDirection = 0;
     this.lastTapDirection = 0;
     this.lastTapTime = -1;
+    this.prevMoving = false;
   }
 
   private registerDirectionTap(direction: number): void {
@@ -148,20 +151,36 @@ export class FighterController extends EventTarget {
         this.dashBurstDirection = 0;
       }
 
-      // Buffered jump on the ground; a second press in the air is the single air dash option.
+      // A grounded jump starts with a short crouch anticipation; a press in the air is the air dash.
       if (selected) {
-        if (fighter.grounded && fighter.landingTimer <= 0 && this.jumpBuffer > 0) {
-          fighter.verticalVelocity = JUMP_VELOCITY;
-          fighter.grounded = false;
-          fighter.airOptionUsed = false;
-          fighter.takeoffTimer = TAKEOFF_STRETCH;
-          this.jumpCutDone = false;
+        if (fighter.grounded && fighter.crouchTimer <= 0 && fighter.landingTimer <= 0 && this.jumpBuffer > 0) {
+          fighter.crouchTimer = CROUCH_TIME;
           this.jumpBuffer = 0;
         } else if (!fighter.grounded && !fighter.airOptionUsed && (this.jumpBuffer > 0 || this.airDashBuffer > 0)) {
           fighter.velocity = (direction !== 0 ? direction : fighter.facing) * AIR_DASH_SPEED;
           fighter.airOptionUsed = true;
           this.jumpBuffer = 0;
           this.airDashBuffer = 0;
+        }
+        // Starting from a standstill dips the body before the surge, without delaying input.
+        if (fighter.grounded && moving && !this.prevMoving && Math.abs(fighter.velocity) < 0.4 && fighter.crouchTimer <= 0) {
+          fighter.startTimer = START_DIP;
+        }
+        this.prevMoving = moving;
+      }
+
+      // Crouch counts down on the ground, then launches with extension.
+      if (fighter.crouchTimer > 0) {
+        fighter.crouchTimer -= dt;
+        if (fighter.crouchTimer <= 0) {
+          fighter.crouchTimer = 0;
+          if (selected) {
+            fighter.verticalVelocity = JUMP_VELOCITY;
+            fighter.grounded = false;
+            fighter.airOptionUsed = false;
+            fighter.takeoffTimer = TAKEOFF_STRETCH;
+            this.jumpCutDone = false;
+          }
         }
       }
 
@@ -181,13 +200,16 @@ export class FighterController extends EventTarget {
           fighter.airOptionUsed = false;
           this.jumpCutDone = false;
           if (selected && fallSpeed > 1) {
-            fighter.landingTimer = LANDING_RECOVERY;
+            fighter.landingDuration = Math.min(0.16,Math.max(0.08,0.07 + fallSpeed * 0.008));
+            fighter.landingSquash = Math.min(0.14,Math.max(0.06,0.05 + fallSpeed * 0.011));
+            fighter.landingTimer = fighter.landingDuration;
             this.dashTimer = 0;
           }
         }
       }
       fighter.landingTimer = Math.max(0,fighter.landingTimer - dt);
       fighter.takeoffTimer = Math.max(0,fighter.takeoffTimer - dt);
+      fighter.startTimer = Math.max(0,fighter.startTimer - dt);
 
       let targetVelocity = 0;
       if (moving) {
@@ -233,22 +255,32 @@ export class FighterController extends EventTarget {
       if (moving && fighter.grounded && running && speed>.08 && Math.sign(next-previous)===direction) fighter.facing=direction;
       const targetHeading = fighter.grounded && (moving || speed > 0.05) ? fighter.facing*90 : fighter.heading;
       const headingDelta=((targetHeading-fighter.heading+540)%360)-180;
-      const turnLimit=dt*540;
+      const turnLimit=dt*430;
       fighter.heading+=Math.max(-turnLimit,Math.min(turnLimit,headingDelta));
       fighter.root.setPosition(...fighter.position);
       fighter.root.setEulerAngles(0,fighter.heading,0);
-      // Landing squash and takeoff stretch are short root-scale pulses around the feet.
+      // Body pulses: landing compression by impact, jump crouch, takeoff extension, start dip.
       let scaleY = 1, scaleXZ = 1;
       if (fighter.landingTimer > 0) {
-        const landed = fighter.landingTimer / LANDING_RECOVERY;
+        const landed = fighter.landingTimer / Math.max(0.01,fighter.landingDuration);
         const squash = landed * landed;
-        scaleY = 1 - 0.09 * squash;
-        scaleXZ = 1 + 0.05 * squash;
+        scaleY = 1 - fighter.landingSquash * squash;
+        scaleXZ = 1 + fighter.landingSquash * 0.55 * squash;
+      } else if (fighter.crouchTimer > 0) {
+        const elapsed = Math.min(1,1 - fighter.crouchTimer / CROUCH_TIME);
+        const dip = Math.sin(elapsed * Math.PI / 2);
+        scaleY = 1 - 0.10 * dip;
+        scaleXZ = 1 + 0.05 * dip;
       } else if (fighter.takeoffTimer > 0) {
-        const stretched = fighter.takeoffTimer / TAKEOFF_STRETCH;
-        const stretch = stretched * stretched;
-        scaleY = 1 + 0.05 * stretch;
-        scaleXZ = 1 - 0.02 * stretch;
+        const elapsed = Math.min(1,1 - fighter.takeoffTimer / TAKEOFF_STRETCH);
+        const stretch = Math.sin(elapsed * Math.PI);
+        scaleY = 1 + 0.06 * stretch;
+        scaleXZ = 1 - 0.03 * stretch;
+      } else if (fighter.startTimer > 0) {
+        const elapsed = Math.min(1,1 - fighter.startTimer / START_DIP);
+        const dip = Math.sin(elapsed * Math.PI);
+        scaleY = 1 - 0.05 * dip;
+        scaleXZ = 1 + 0.025 * dip;
       }
       fighter.root.setLocalScale(scaleXZ,scaleY,scaleXZ);
       if (fighter.grounded) {
@@ -262,10 +294,10 @@ export class FighterController extends EventTarget {
       fighter.rig.pose(this.time+index*0.8,fighter.gait,fighter.blend,
         ((next-previous)*Math.sin(fighter.heading*Math.PI/180)<0?-1:1),
         fighter.runBlend,!this.idleEnabled,dt,dt>0?(next-previous)/dt:0,
-        Math.max(0,fighter.position[1]-GROUND_Y));
+        Math.max(0,fighter.position[1]-GROUND_Y),fighter.verticalVelocity);
       fighter.model.update(dt);
       fighter.marker.setPosition(next,FLOOR_Y+0.006,fighter.position[2]);
-      const landingPulse = fighter.landingTimer > 0 ? fighter.landingTimer / LANDING_RECOVERY : 0;
+      const landingPulse = fighter.landingTimer > 0 ? fighter.landingTimer / Math.max(0.01,fighter.landingDuration) : 0;
       const airScale = 1 - Math.min(0.35,Math.max(0,fighter.position[1]-GROUND_Y) * 0.35);
       fighter.shadow.setPosition(next,FLOOR_Y-0.004,fighter.position[2]);
       fighter.shadow.setLocalScale(0.95*airScale*(1+0.22*landingPulse),0.025,0.58*airScale*(1+0.22*landingPulse));
