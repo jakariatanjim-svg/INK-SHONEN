@@ -52,7 +52,7 @@ export class MasterRig {
   distancePerCycle(running: number,speed=3): number { return this.ground.distancePerCycle(running,speed); }
 
   // Translation is owned once by the controller; support solves follow the blended authored pose.
-  pose(time: number, phase: number, locomotion: number, direction: number, running: number, reduced: boolean,dt=1/60,velocity=0): void {
+  pose(time: number, phase: number, locomotion: number, direction: number, running: number, reduced: boolean,dt=1/60,velocity=0,airHeight=0): void {
     this.ground.restoreVisualRoot();
     const idle = this.motion.clips.Idle_Loop;
     const walk = this.motion.clips.Walk_Loop;
@@ -60,7 +60,7 @@ export class MasterRig {
     const movement = Math.max(0, Math.min(1, locomotion));
     const runningMix = Math.max(0, Math.min(1, running));
     if (this.previousPhase===null) this.walkPhase=phase;
-    else this.walkPhase+=Math.max(0,phase-this.previousPhase)*(direction<0?-1:1);
+    else this.walkPhase+=Math.max(0,phase-this.previousPhase); // Backpedal keeps the forward clip clock so arm swing stays counter to the steps.
     this.previousPhase=phase;
     this.runLayer.advance(dt,velocity,runningMix,movement,phase,this.ground.distancePerCycle(runningMix,Math.abs(velocity)));
     this.motion.names.forEach((name, i) => {
@@ -74,6 +74,7 @@ export class MasterRig {
     });
     this.runLayer.apply();
     this.limits.apply();
-    this.ground.update(dt,phase,locomotion,running,velocity);
+    this.ground.setAirHeight(airHeight);
+    this.ground.update(dt,phase,locomotion,running,airHeight>0.02?0:velocity);
   }
 }
