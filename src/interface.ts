@@ -26,6 +26,7 @@ export function createInterface(camera: CourtCamera,controller: FighterControlle
           <button data-action="left" aria-label="Move selected fighter left" title="Move left (A or left arrow)">←</button>
           <button data-action="right" aria-label="Move selected fighter right" title="Move right (D or right arrow)">→</button>
           <button data-action="run" aria-label="Hold while moving to run" title="Hold to run (Shift)">Run</button>
+          <button data-action="jump" aria-label="Jump; press again in air to air-dash" title="Jump (Space or W); again in air to air-dash">Jump</button>
         </div>
       </nav>
       <nav class="view-tools" aria-label="Scene controls">
@@ -40,7 +41,7 @@ export function createInterface(camera: CourtCamera,controller: FighterControlle
       <div class="roster" role="group" aria-label="Select a fighter">
         ${roster.map((fighter,index) => `<button class="fighter" data-fighter="${fighter.id}" aria-pressed="${index === 0}" style="--fighter:${fighter.hex}"><span class="swatch" aria-hidden="true"></span>${fighter.label}<span class="fighter-number">0${index+1}</span></button>`).join('')}
       </div></div>
-      <div class="scene-notes"><p>A / D or ← / → to move <span>·</span> Hold Shift to run</p><p>Drag to look <span>·</span> Scroll or pinch to zoom</p><p class="scope-note">Movement study. No attacks, weapons or abilities yet.</p></div>
+      <div class="scene-notes"><p>A / D or ← / → to move <span>·</span> Shift to run <span>·</span> Space/W jump, again in air to air-dash <span>·</span> Double-tap ←/→ to dash</p><p>Drag to look <span>·</span> Scroll or pinch to zoom</p><p class="scope-note">Movement study. No attacks, weapons or abilities yet.</p></div>
     </footer>
     <p id="selection-status" class="sr-only" role="status" aria-live="polite">Court overview. ${selectedDefinition.label} selected. ${roster.length} animated fighters.</p>
   `;
@@ -80,11 +81,11 @@ export function createInterface(camera: CourtCamera,controller: FighterControlle
       ui.querySelector('#controlled-name')!.textContent = definition.label.toUpperCase();
       ui.classList.add('inspecting');
       camera.inspect(selected.position);
-      announce(`${definition.label} selected. Move with A and D, left and right arrows, or the movement buttons. Hold Shift or Run to run.`);
+      announce(`${definition.label} selected. Move with A and D, left and right arrows, or the movement buttons. Hold Shift or Run to run. Space or W jumps; press again in air to air-dash. Double-tap a direction to dash.`);
     });
   });
   ui.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) => {
-    const action = button.dataset.action as 'left' | 'right' | 'run';
+    const action = button.dataset.action as 'left' | 'right' | 'run' | 'jump';
     const held = new Set<number>();
     const release = (event: PointerEvent) => {
       held.delete(event.pointerId);
